@@ -139,8 +139,11 @@ ambient-watch-app/
 ├── settings.gradle.kts
 ├── local.properties.example
 ├── LICENSE
+├── architecture.md
 └── README.md
 ```
+
+See [architecture.md](architecture.md) for a detailed breakdown of the app's MVVM structure, Wear OS UI choices, API/credential design, and extension points.
 
 ## License
 
