@@ -1,0 +1,147 @@
+# Ambient Weather Watch App (Wear OS / Pixel Watch 2)
+
+A standalone Wear OS app written in Kotlin and Jetpack Compose for Wear OS that displays live weather conditions from your personal [Ambient Weather](https://ambientweather.net/) station using the **Official Ambient Weather REST API v1**.
+
+Built for sideloading onto a **Google Pixel Watch 2** (Wear OS 4+ / API 30+) and configured by default for the **2000 Block Cottle** station (with support for any station on your Ambient Weather account).
+
+## Features
+
+- **OLED-optimized round watch UI** built with Wear Compose (`ScalingLazyColumn`, `TimeText`, `PositionIndicator`, `Vignette`).
+- **US Imperial units** (°F, mph, in, inHg) with temperature-reactive accent colors.
+- **Hero glance view**: Station name, outdoor temperature, feels-like temperature, relative humidity, and last-updated timestamp.
+- **Scrollable sensor cards**:
+  - **Wind**: Sustained speed, current gust, 16-point compass direction & degrees, and daily max gust.
+  - **Rain**: Daily, hourly rate, event, and monthly rainfall totals.
+  - **Solar & UV**: UV index with EPA exposure category and solar radiation (W/m²).
+  - **Atmosphere**: Relative barometric pressure (inHg) and dew point (°F, with Magnus-Tetens fallback).
+  - **Soil Moisture**: Channel 1 soil humidity (`soilhum1`) and sensor battery status (`battsm1`).
+  - **Indoor** *(automatic)*: Displayed automatically when your station reports indoor temperature/humidity.
+- **Battery-friendly refresh**: Automatically refreshes when waking the app (with a 60-second cooldown to respect Ambient Weather API rate limits), plus a manual **Refresh** button.
+- **Safe credential handling**: API keys are loaded from `local.properties` (gitignored) into `BuildConfig` — never committed to Git.
+
+## Prerequisites
+
+- **Android Studio** (Otter / 2026.x or newer recommended, with Android SDK Platform 36).
+- **Google Pixel Watch 2** (or any Wear OS 3.0+ / API 30+ watch or Wear OS emulator).
+- An **Ambient Weather API Key** and **Application Key** from your [Ambient Weather Account](https://ambientweather.net/account).
+
+## 1. Configure Ambient Weather API Keys
+
+1. Sign in at [ambientweather.net/account](https://ambientweather.net/account) and scroll to **API Keys**.
+2. Create an **Application Key** (identifies this watch app) and an **API Key** (identifies your account).
+3. Copy `local.properties.example` to `local.properties` (if not already present) and fill in your keys:
+
+```properties
+sdk.dir=/Users/YOUR_USERNAME/Library/Android/sdk
+AMBIENT_API_KEY=your_ambient_api_key_here
+AMBIENT_APP_KEY=your_ambient_application_key_here
+AMBIENT_MAC_ADDRESS=F8:B3:B7:8E:50:34
+```
+
+> **Note:** `local.properties` is listed in `.gitignore` so your credentials will never be pushed to GitHub. You can also supply `AMBIENT_API_KEY` and `AMBIENT_APP_KEY` as environment variables if building from CI or the terminal.
+
+## 2. Open and Build in Android Studio
+
+1. Open **Android Studio** and choose **Open** → select this folder (`~/code/ambient-watch-app`).
+2. Wait for Gradle Sync to finish.
+3. To test on an emulator, create a **Wear OS Large Round** AVD in **Device Manager** and click **Run ▶**.
+4. Or build a debug APK from the terminal:
+
+```bash
+./gradlew assembleDebug
+```
+
+The APK will be generated at:
+
+```text
+app/build/outputs/apk/debug/app-debug.apk
+```
+
+## 3. Sideload onto Your Google Pixel Watch 2
+
+Make sure your Mac and Pixel Watch 2 are connected to the **same Wi-Fi network**.
+
+### Step A: Enable Developer Options & Wireless Debugging on the Watch
+
+1. On the watch, open **Settings → System → About → Versions**.
+2. Tap **Build number** 7 times until you see *"You are now a developer!"*.
+3. Go back to **Settings → Developer options**.
+4. Enable **ADB debugging** and **Wireless debugging** (confirm *"Always allow on this network"*).
+
+### Step B: Pair and Install via `adb`
+
+1. In **Wireless debugging** on the watch, tap **Pair new device**. Note the **IP:port** and **6-digit pairing code**.
+2. On your Mac, run:
+
+```bash
+adb pair <WATCH_IP>:<PAIR_PORT>
+# Enter the 6-digit pairing code when prompted
+```
+
+3. Return to the main **Wireless debugging** screen on the watch and note the **IP address & Port** shown at the top (different from the pairing port), then connect and install:
+
+```bash
+adb connect <WATCH_IP>:<CONNECT_PORT>
+adb devices
+./gradlew installDebug
+```
+
+Or install the built APK directly:
+
+```bash
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+4. Open the **Ambient Weather** app from your Pixel Watch 2 app launcher!
+5. *(Recommended)* Turn off **Wireless debugging** on the watch when finished to conserve battery.
+
+## 4. Run Unit Tests
+
+```bash
+./gradlew testDebugUnitTest
+```
+
+## 5. Push to GitHub
+
+This project is initialized as a local Git repository with `.gitignore` protecting `local.properties`. To push it to a new GitHub repository:
+
+```bash
+git remote add origin git@github.com:<YOUR_GITHUB_USERNAME>/ambient-watch-app.git
+git branch -M main
+git push -u origin main
+```
+
+## Project Structure
+
+```text
+ambient-watch-app/
+├── app/
+│   ├── build.gradle.kts
+│   ├── proguard-rules.pro
+│   └── src/
+│       ├── main/
+│       │   ├── AndroidManifest.xml
+│       │   ├── java/com/billroth/ambientwatch/
+│       │   │   ├── MainActivity.kt
+│       │   │   ├── data/
+│       │   │   │   ├── AmbientModels.kt
+│       │   │   │   └── AmbientWeatherRepository.kt
+│       │   │   └── ui/
+│       │   │       ├── WeatherScreen.kt
+│       │   │       ├── WeatherViewModel.kt
+│       │   │       └── theme/Theme.kt
+│       │   └── res/
+│       └── test/java/com/billroth/ambientwatch/data/
+│           └── AmbientModelsTest.kt
+├── gradle/
+│   └── libs.versions.toml
+├── build.gradle.kts
+├── settings.gradle.kts
+├── local.properties.example
+├── LICENSE
+└── README.md
+```
+
+## License
+
+Copyright (c) 2026 Bill Roth. Offered under the **BSD 3-Clause License**. See [LICENSE](LICENSE) for details.

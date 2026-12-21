@@ -1,0 +1,13 @@
+# Copy this file to `local.properties` (gitignored) and fill in your values.
+# Android Studio will automatically populate `sdk.dir` when you open the project.
+sdk.dir=/Users/YOUR_USERNAME/Library/Android/sdk
+
+# Ambient Weather Official REST API credentials.
+# Generate both keys at https://ambientweather.net/account -> API Keys:
+#   1. Create an Application Key (identifies this app)
+#   2. Create an API Key (identifies your Ambient Weather account)
+AMBIENT_API_KEY=your_ambient_api_key_here
+AMBIENT_APP_KEY=your_ambient_application_key_here
+
+# Optional: MAC address of the station to display (leave blank to use the first station).
+AMBIENT_MAC_ADDRESS=F8:B3:B7:8E:50:34
