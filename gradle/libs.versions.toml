@@ -4,7 +4,7 @@
 # Copyright (c) 2026 Bill Roth — BSD 3-Clause License
 
 [versions]
-agp = "9.0.1"
+agp = "9.5.3"
 kotlin = "2.2.10"
 composeBom = "2025.05.00"
 wearCompose = "1.4.1"
