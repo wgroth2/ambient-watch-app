@@ -104,14 +104,55 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ./gradlew testDebugUnitTest
 ```
 
-## 5. Push to GitHub
+## 5. Creating a GitHub Release
 
-This project is initialized as a local Git repository with `.gitignore` protecting `local.properties`. To push it to a new GitHub repository:
+This repository is set up for both **local signed releases** and **automated GitHub Actions releases** via [.github/workflows/release.yml](.github/workflows/release.yml).
+
+### One-Time: Generate a Release Signing Keystore
 
 ```bash
-git remote add origin git@github.com:<YOUR_GITHUB_USERNAME>/ambient-watch-app.git
-git branch -M main
-git push -u origin main
+keytool -genkeypair -v \
+  -keystore ~/.android/ambient-watch-release.jks \
+  -keyalg RSA -keysize 2048 -validity 10000 \
+  -alias ambientwatch
+```
+
+> Keep this `.jks` file backed up securely outside the repo (`*.jks` and `*.keystore` are gitignored).
+
+### Option A: Automated Release via GitHub Actions (Recommended)
+
+1. In your GitHub repo (**Settings → Secrets and variables → Actions**), add:
+   - `RELEASE_KEYSTORE_BASE64` — output of `base64 -i ~/.android/ambient-watch-release.jks | pbcopy`
+   - `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS` (`ambientwatch`), `RELEASE_KEY_PASSWORD`
+   - *(Optional, for private personal builds)* `AMBIENT_API_KEY`, `AMBIENT_APP_KEY`, `AMBIENT_MAC_ADDRESS`
+2. Tag and push a release:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+GitHub Actions will run the unit tests, build the minified signed APK (`ambient-watch-app-v1.0.0.apk`) + SHA-256 checksum, and publish a GitHub Release automatically.
+
+### Option B: Build & Publish a Release Locally
+
+1. Add the four `RELEASE_*` keys from `local.properties.example` to your local `local.properties`.
+2. Build and publish with the GitHub CLI:
+
+```bash
+./gradlew testDebugUnitTest assembleRelease -PversionName=1.0.0
+gh release create v1.0.0 \
+  app/build/outputs/apk/release/app-release.apk#ambient-watch-app-v1.0.0.apk \
+  --title "Ambient Weather Watch App v1.0.0" \
+  --generate-notes
+```
+
+### Sideloading a Release APK
+
+Download the `.apk` from the GitHub Releases page and install it onto your paired Pixel Watch 2:
+
+```bash
+adb install -r ambient-watch-app-v1.0.0.apk
 ```
 
 ## Project Structure

@@ -7,8 +7,11 @@ app/build/
 *.ap_
 *.dex
 
-# Local developer config & secrets (NEVER commit API keys)
+# Local developer config & secrets (NEVER commit API keys or signing keystores)
 local.properties
+*.jks
+*.keystore
+*.p12
 
 # Android Studio / IntelliJ IDEA
 .idea/

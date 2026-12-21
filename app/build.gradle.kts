@@ -30,8 +30,23 @@ fun loadLocalProperties(): Properties {
 }
 
 /**
- * Resolves a secret or configuration value from `local.properties`, falling back to
+ * Resolves a raw configuration value from `local.properties`, falling back to
  * an environment variable of the same name and then to [defaultValue].
+ *
+ * @param props Loaded `local.properties`.
+ * @param key Property / environment variable name.
+ * @param defaultValue Fallback value when neither source defines [key].
+ * @return Unquoted raw string value.
+ */
+fun resolveRawConfig(props: Properties, key: String, defaultValue: String = ""): String {
+    return props.getProperty(key)?.trim()
+        ?.takeIf { it.isNotEmpty() }
+        ?: System.getenv(key)?.trim()?.takeIf { it.isNotEmpty() }
+        ?: defaultValue
+}
+
+/**
+ * Resolves a secret or configuration value as a quoted Java string literal for `buildConfigField`.
  *
  * @param props Loaded `local.properties`.
  * @param key Property / environment variable name.
@@ -39,15 +54,21 @@ fun loadLocalProperties(): Properties {
  * @return Escaped string literal suitable for `buildConfigField`.
  */
 fun resolveConfigString(props: Properties, key: String, defaultValue: String = ""): String {
-    val raw = props.getProperty(key)?.trim()
-        ?.takeIf { it.isNotEmpty() }
-        ?: System.getenv(key)?.trim()?.takeIf { it.isNotEmpty() }
-        ?: defaultValue
+    val raw = resolveRawConfig(props, key, defaultValue)
     val escaped = raw.replace("\\", "\\\\").replace("\"", "\\\"")
     return "\"$escaped\""
 }
 
 val localProps = loadLocalProperties()
+val releaseStoreFile = resolveRawConfig(localProps, "RELEASE_STORE_FILE")
+val releaseStorePassword = resolveRawConfig(localProps, "RELEASE_STORE_PASSWORD")
+val releaseKeyAlias = resolveRawConfig(localProps, "RELEASE_KEY_ALIAS")
+val releaseKeyPassword = resolveRawConfig(localProps, "RELEASE_KEY_PASSWORD")
+val hasReleaseSigning = releaseStoreFile.isNotEmpty() &&
+    releaseStorePassword.isNotEmpty() &&
+    releaseKeyAlias.isNotEmpty() &&
+    releaseKeyPassword.isNotEmpty() &&
+    file(releaseStoreFile).exists()
 
 android {
     namespace = "com.billroth.ambientwatch"
@@ -57,8 +78,8 @@ android {
         applicationId = "com.billroth.ambientwatch"
         minSdk = 30
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = (findProperty("versionCode") as String?)?.toIntOrNull() ?: 1
+        versionName = (findProperty("versionName") as String?)?.takeIf { it.isNotBlank() } ?: "1.0.0"
 
         buildConfigField(
             "String",
@@ -77,6 +98,17 @@ android {
         )
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseStoreFile)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         debug {
             isDebuggable = true
@@ -85,6 +117,9 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

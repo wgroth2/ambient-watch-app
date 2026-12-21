@@ -11,3 +11,11 @@ AMBIENT_APP_KEY=your_ambient_application_key_here
 
 # Optional: MAC address of the station to display (leave blank to use the first station).
 AMBIENT_MAC_ADDRESS=F8:B3:B7:8E:50:34
+
+# Optional: Release APK signing configuration (for `./gradlew assembleRelease` / GitHub Releases).
+# Generate a keystore once with:
+#   keytool -genkeypair -v -keystore release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias ambientwatch
+# RELEASE_STORE_FILE=/Users/YOUR_USERNAME/.android/ambient-watch-release.jks
+# RELEASE_STORE_PASSWORD=your_keystore_password
+# RELEASE_KEY_ALIAS=ambientwatch
+# RELEASE_KEY_PASSWORD=your_key_password
