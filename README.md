@@ -40,12 +40,15 @@ AMBIENT_MAC_ADDRESS=F8:B3:B7:8E:50:34
 
 > **Note:** `local.properties` is listed in `.gitignore` so your credentials will never be pushed to GitHub. You can also supply `AMBIENT_API_KEY` and `AMBIENT_APP_KEY` as environment variables if building from CI or the terminal.
 
-## 2. Open and Build in Android Studio
+## 2. Open and Debug in Android Studio
 
 1. Open **Android Studio** and choose **Open** → select this folder (`~/code/ambient-watch-app`).
 2. Wait for Gradle Sync to finish.
-3. To test on an emulator, create a **Wear OS Large Round** AVD in **Device Manager** and click **Run ▶**.
-4. Or build a debug APK from the terminal:
+3. Two shared Run/Debug configurations are pre-configured in `.run/` and appear automatically in Android Studio's toolbar dropdown:
+   - **Debug Watch App** — builds the `debug` variant, launches `MainActivity` with the Java/Kotlin debugger attached, and automatically opens & clears Logcat.
+   - **Unit Tests** — runs `:app:testDebugUnitTest`.
+4. Choose your target device in the toolbar (either your paired **Pixel Watch 2** or a **Wear OS Large Round** AVD created in **Device Manager**), then click **Debug 🐞** or **Run ▶**.
+5. Or build a debug APK from the terminal:
 
 ```bash
 ./gradlew assembleDebug
