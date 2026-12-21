@@ -73,6 +73,7 @@ class WeatherViewModel(
     private var lastFetchCompletedAtMillis: Long = 0L
     private var isFetchInFlight: Boolean = false
 
+    // Ordering matters: _uiState, lastFetchCompletedAtMillis, and isFetchInFlight must stay declared above init.
     init {
         refresh(force = true)
     }

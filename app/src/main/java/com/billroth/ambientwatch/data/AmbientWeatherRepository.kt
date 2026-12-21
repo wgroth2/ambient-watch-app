@@ -77,6 +77,7 @@ class AmbientWeatherRepository(
      */
     suspend fun fetchCurrentWeather(): WeatherFetchResult = withContext(Dispatchers.IO) {
         if (apiKey.isBlank() || applicationKey.isBlank()) {
+            // Labeled return exits the withContext lambda (not fetchCurrentWeather directly) and yields its result.
             return@withContext WeatherFetchResult.MissingCredentials
         }
 
@@ -98,6 +99,7 @@ class AmbientWeatherRepository(
                     200 -> {
                         val body = response.body?.string()
                         if (body.isNullOrBlank()) {
+                            // Labeled return exits the withContext block while still closing the OkHttp response via use{}.
                             return@withContext WeatherFetchResult.Error("Empty response from Ambient Weather.")
                         }
                         parseDevicesResponse(body)
@@ -128,6 +130,7 @@ class AmbientWeatherRepository(
      */
     internal fun parseDevicesResponse(jsonBody: String): WeatherFetchResult {
         val devices = try {
+            // Inline + reified type parameter bypasses JVM type erasure to resolve the List<AmbientDevice> serializer at compile time.
             json.decodeFromString<List<AmbientDevice>>(jsonBody)
         } catch (e: Exception) {
             return WeatherFetchResult.Error("Could not parse station data: ${e.localizedMessage ?: "invalid JSON"}")

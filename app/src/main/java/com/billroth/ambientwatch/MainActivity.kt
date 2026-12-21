@@ -25,6 +25,7 @@ import com.billroth.ambientwatch.ui.theme.AmbientWatchTheme
  */
 class MainActivity : ComponentActivity() {
 
+    // Delegate lazily retrieves/creates WeatherViewModel scoped to this Activity's ViewModelStore on first access.
     private val viewModel: WeatherViewModel by viewModels()
 
     /**
@@ -38,6 +39,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             AmbientWatchTheme {
+                // Delegate reads Compose State.value and subscribes this scope to recomposition while lifecycle >= STARTED.
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
                 WeatherScreen(
                     uiState = uiState,
