@@ -1,6 +1,6 @@
 <component name="ProjectRunConfigurationManager">
   <configuration default="false" name="Debug Watch App" type="AndroidRunConfigurationType" factoryName="Android App" activateToolWindowBeforeRun="true">
-    <module name="AmbientWatchApp.app.main" />
+    <module name="AmbientWatchApp.app" />
     <option name="ANDROID_RUN_CONFIGURATION_SCHEMA_VERSION" value="1" />
     <option name="DEPLOY" value="true" />
     <option name="DEPLOY_APK_FROM_BUNDLE" value="false" />
