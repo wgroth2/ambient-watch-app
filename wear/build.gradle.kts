@@ -89,8 +89,8 @@ android {
         // Distinct versionCode series (20000+) for the Wear OS form factor on Google Play.
         versionCode = (findProperty("wearVersionCode") as String?)?.toIntOrNull()
             ?: (findProperty("versionCode") as String?)?.toIntOrNull()?.let { 20000 + it }
-            ?: 20001
-        versionName = (findProperty("versionName") as String?)?.takeIf { it.isNotBlank() } ?: "1.0.0"
+            ?: 20002
+        versionName = (findProperty("versionName") as String?)?.takeIf { it.isNotBlank() } ?: "1.1.0"
 
         buildConfigField(
             "String",
