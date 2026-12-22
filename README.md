@@ -1,12 +1,13 @@
-# Ambient Weather Watch App (Wear OS / Pixel Watch 2)
+# Ambient Weather Watch App (Wear OS)
 
 A standalone Wear OS app written in Kotlin and Jetpack Compose for Wear OS that displays live weather conditions from your personal [Ambient Weather](https://ambientweather.net/) station using the **Official Ambient Weather REST API v1**.
 
-Built for sideloading onto a **Google Pixel Watch 2** (Wear OS 4+ / API 30+) and configured by default for the **2000 Block Cottle** station (with support for any station on your Ambient Weather account).
+Built for **Wear OS 3.0+ round watches (API 30+)**—including **Google Pixel Watch (1/2/3+)**, **Samsung Galaxy Watch (4/5/6/7/8/Ultra)**, and **OnePlus Watch (2/3)**—and configured by default for the **2000 Block Cottle** station (with support for any station on your Ambient Weather account).
 
 ## Features
 
-- **OLED-optimized round watch UI** built with Wear Compose (`ScalingLazyColumn`, `TimeText`, `PositionIndicator`, `Vignette`).
+- **OLED-optimized round watch UI** built with Wear Compose (`ScalingLazyColumn`, `TimeText`, `PositionIndicator`, `Vignette`), with responsive sizing for both small (40mm) and large (44mm–47mm) round displays.
+- **Hardware rotary scrolling** out of the box for both Pixel Watch crowns and Samsung Galaxy Watch rotating/touch bezels.
 - **US Imperial units** (°F, mph, in, inHg) with temperature-reactive accent colors.
 - **Hero glance view**: Station name, outdoor temperature, feels-like temperature, relative humidity, and last-updated timestamp.
 - **Scrollable sensor cards**:
@@ -22,7 +23,7 @@ Built for sideloading onto a **Google Pixel Watch 2** (Wear OS 4+ / API 30+) and
 ## Prerequisites
 
 - **Android Studio** (Otter / 2026.x or newer recommended, with Android SDK Platform 36).
-- **Google Pixel Watch 2** (or any Wear OS 3.0+ / API 30+ watch or Wear OS emulator).
+- **Any Wear OS 3.0+ (API 30+) watch** — e.g., Google Pixel Watch 1/2/3+, Samsung Galaxy Watch 4/5/6/7/8/Ultra, OnePlus Watch 2/3, or a Wear OS emulator. *(Older pre-2021 Tizen-based Samsung Galaxy Watch 3 and earlier are not supported.)*
 - An **Ambient Weather API Key** and **Application Key** from your [Ambient Weather Account](https://ambientweather.net/account).
 
 ## 1. Configure Ambient Weather API Keys
@@ -60,16 +61,18 @@ The APK will be generated at:
 app/build/outputs/apk/debug/app-debug.apk
 ```
 
-## 3. Sideload onto Your Google Pixel Watch 2
+## 3. Sideload onto Your Wear OS Watch
 
-Make sure your Mac and Pixel Watch 2 are connected to the **same Wi-Fi network**.
+Make sure your Mac and watch are connected to the **same Wi-Fi network**.
 
 ### Step A: Enable Developer Options & Wireless Debugging on the Watch
 
-1. On the watch, open **Settings → System → About → Versions**.
-2. Tap **Build number** 7 times until you see *"You are now a developer!"*.
-3. Go back to **Settings → Developer options**.
-4. Enable **ADB debugging** and **Wireless debugging** (confirm *"Always allow on this network"*).
+- **Google Pixel Watch:** Open **Settings → System → About → Versions**, then tap **Build number** 7 times.
+- **Samsung Galaxy Watch (4/5/6/7/8/Ultra):** Open **Settings → About watch → Software information**, then tap **Software version** 5 times.
+
+Then on either watch:
+1. Go back to **Settings → Developer options**.
+2. Enable **ADB debugging** and **Wireless debugging** (confirm *"Always allow on this network"*).
 
 ### Step B: Pair and Install via `adb`
 
