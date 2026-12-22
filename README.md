@@ -103,7 +103,7 @@ ambient-watch-app/
 └── README.md
 ```
 
-See [architecture.md](architecture.md) for a detailed breakdown of the 3-module architecture and design decisions.
+See [INSTALL_GUIDE.md](INSTALL_GUIDE.md) for end-user sideloading instructions (also accessible inside the phone companion app under **Documentation & Help**) and [architecture.md](architecture.md) for a detailed breakdown of the 3-module architecture and design decisions.
 
 ## License
 

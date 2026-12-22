@@ -25,8 +25,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Watch
@@ -45,6 +47,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -54,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import com.billroth.ambientwatch.common.DataLayerConstants
 import com.billroth.ambientwatch.data.StationSummary
 import com.billroth.ambientwatch.mobile.BuildConfig
+import com.billroth.ambientwatch.mobile.util.AppLinks
 import com.billroth.ambientwatch.mobile.util.BuildInfo
 import java.util.Locale
 
@@ -83,12 +90,24 @@ fun PhoneSetupScreen(
     onRefreshWatchStatus: () -> Unit
 ) {
     val context = LocalContext.current
+    // Delegate reads/writes Compose MutableState<Boolean> to toggle the in-app Install Guide dialog.
+    var showInstallGuide by remember { mutableStateOf(false) }
+
+    if (showInstallGuide) {
+        InstallGuideDialog(onDismiss = { showInstallGuide = false })
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("Ambient Weather Watch") },
                 actions = {
+                    IconButton(onClick = { showInstallGuide = true }) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.HelpOutline,
+                            contentDescription = "Install & Setup Guide"
+                        )
+                    }
                     IconButton(onClick = onRefreshWatchStatus) {
                         Icon(
                             imageVector = Icons.Rounded.Refresh,
@@ -151,7 +170,7 @@ fun PhoneSetupScreen(
                             modifier = Modifier.weight(1f)
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.OpenInNew,
+                                imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -320,6 +339,62 @@ fun PhoneSetupScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onErrorContainer
                     )
+                }
+            }
+
+            // Documentation & Help card (matching smsfilter's Documentation + GitHub Repository pattern)
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "Documentation & Help",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "View sideloading instructions, Tile & Complication setup, and source code.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedButton(
+                        onClick = { showInstallGuide = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Description,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Open Install & Setup Guide")
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse(AppLinks.RELEASES_URL))
+                                )
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Releases")
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse(AppLinks.GITHUB_REPO_URL))
+                                )
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("GitHub")
+                        }
+                    }
                 }
             }
 
