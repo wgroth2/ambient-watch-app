@@ -49,9 +49,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.billroth.ambientwatch.common.DataLayerConstants
 import com.billroth.ambientwatch.data.StationSummary
+import com.billroth.ambientwatch.mobile.BuildConfig
+import com.billroth.ambientwatch.mobile.util.BuildInfo
 import java.util.Locale
 
 /**
@@ -319,6 +322,16 @@ fun PhoneSetupScreen(
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Text(
+                text = "Version ${BuildConfig.VERSION_NAME} • ${BuildInfo.formatBuildTime()}",
+                modifier = Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
 
             Spacer(modifier = Modifier.height(12.dp))
         }

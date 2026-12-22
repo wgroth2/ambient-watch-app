@@ -60,6 +60,14 @@ fun resolveConfigString(props: Properties, key: String, defaultValue: String = "
 }
 
 val localProps = loadLocalProperties()
+val buildNumberFile: File = rootProject.file("build_number.properties")
+val currentBuildNumber: Int = if (buildNumberFile.exists()) {
+    val props = Properties()
+    buildNumberFile.bufferedReader().use { props.load(it) }
+    props.getProperty("build_number", "1").toIntOrNull() ?: 1
+} else {
+    1
+}
 val releaseStoreFile = resolveRawConfig(localProps, "RELEASE_STORE_FILE")
 val releaseStorePassword = resolveRawConfig(localProps, "RELEASE_STORE_PASSWORD")
 val releaseKeyAlias = resolveRawConfig(localProps, "RELEASE_KEY_ALIAS")
@@ -100,6 +108,8 @@ android {
             "AMBIENT_MAC_ADDRESS",
             resolveConfigString(localProps, "AMBIENT_MAC_ADDRESS", "")
         )
+        buildConfigField("long", "BUILD_TIME_EPOCH_MILLIS", "${System.currentTimeMillis()}L")
+        buildConfigField("int", "BUILD_NUMBER", "$currentBuildNumber")
     }
 
     signingConfigs {
