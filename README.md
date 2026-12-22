@@ -1,8 +1,8 @@
 # Ambient Weather Watch App (Wear OS + Phone Companion)
 
-A 2-piece **Wear OS + Android Phone Companion** app written in Kotlin and Jetpack Compose that displays live weather conditions from **any personal [Ambient Weather](https://ambientweather.net/) station** using the **Official Ambient Weather REST API v1**.
+**Goal:** A clean, **Ambient-first**, **zero-bloat**, **free & open-source** (BSD 3-Clause) Wear OS watch app that puts your personal [Ambient Weather](https://ambientweather.net/) station's real sensor data right on your wrist—no ads, no telemetry, no subscriptions, and no middleman servers.
 
-Built for **Wear OS 3.0+ round watches (API 30+)**—including **Google Pixel Watch (1/2/3+)**, **Samsung Galaxy Watch (4/5/6/7/8/Ultra)**, and **OnePlus Watch (2/3)**—paired with any Android 8.0+ phone.
+Built in Kotlin and Jetpack Compose for **Wear OS 3.0+ round watches (API 30+)**—including **Google Pixel Watch (1/2/3+)**, **Samsung Galaxy Watch (4/5/6/7/8/Ultra)**, and **OnePlus Watch (2/3)**—paired with any Android 8.0+ phone using the **Official Ambient Weather REST API v1**.
 
 ## Consumer Setup Flow
 

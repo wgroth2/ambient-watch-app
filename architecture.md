@@ -8,6 +8,8 @@
 
 # Architecture & Design Decisions
 
+> **Project Goal:** Build a clean, **Ambient-first**, **zero-bloat**, **free & open-source** (BSD 3-Clause) Wear OS watch app—no ads, no analytics/telemetry, no third-party backend servers, and no subscriptions.
+
 This document explains how the **Ambient Weather Watch App** is structured across its three Gradle modules (`:common`, `:wear`, and `:mobile`) for **Wear OS 3.0+ round watches** (Google Pixel Watch 1/2/3+, Samsung Galaxy Watch 4/5/6/7/8/Ultra, OnePlus Watch 2/3, etc.) and paired Android phones.
 
 ---
