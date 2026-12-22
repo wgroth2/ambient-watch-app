@@ -9,7 +9,12 @@
 
 package com.billroth.ambientwatch.sync
 
+import android.content.ComponentName
+import androidx.wear.tiles.TileService
+import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
 import com.billroth.ambientwatch.common.DataLayerConstants
+import com.billroth.ambientwatch.complication.AmbientComplicationService
+import com.billroth.ambientwatch.tile.AmbientWeatherTileService
 import com.google.android.gms.wearable.DataEvent
 import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.DataMapItem
@@ -52,6 +57,7 @@ class ConfigSyncListenerService : WearableListenerService() {
                         stationMac = stationMac,
                         stationName = stationName
                     )
+                    requestSurfaceUpdates()
                 }
             }
         }
@@ -63,5 +69,28 @@ class ConfigSyncListenerService : WearableListenerService() {
     override fun onDestroy() {
         super.onDestroy()
         serviceScope.cancel()
+    }
+
+    /**
+     * Prompts Wear OS to refresh active Watch Face Complications and Tiles after a phone sync.
+     */
+    private fun requestSurfaceUpdates() {
+        try {
+            ComplicationDataSourceUpdateRequester.create(
+                context = applicationContext,
+                complicationDataSourceComponent = ComponentName(
+                    applicationContext,
+                    AmbientComplicationService::class.java
+                )
+            ).requestUpdateAll()
+        } catch (_: Exception) {
+            // Ignore if no complication is currently active on the watch face.
+        }
+        try {
+            TileService.getUpdater(applicationContext)
+                .requestUpdate(AmbientWeatherTileService::class.java)
+        } catch (_: Exception) {
+            // Ignore if the tile is not currently added to the carousel.
+        }
     }
 }

@@ -14,6 +14,8 @@ Built for **Wear OS 3.0+ round watches (API 30+)**—including **Google Pixel Wa
 
 - **Phone Companion (`:mobile`):** Material 3 setup UI with direct link to `ambientweather.net/account`, automatic station discovery by name, live watch connection status, one-tap **Sync to Watch**, and **Install Watch App on Watch** prompt.
 - **Wear OS App (`:wear`):** OLED-optimized round watch UI (`ScalingLazyColumn`, `TimeText`, `PositionIndicator`, `Vignette`) with responsive sizing for small (40mm) and large (44mm–47mm) round watches plus hardware rotary scrolling (Pixel Watch crown & Samsung rotating/touch bezel).
+- **Watch Face Complications:** Supports `SHORT_TEXT` (`51°` / `80%`), `LONG_TEXT` (`50.9°F · RH 80% · SW 3 mph`), and `RANGED_VALUE` (temperature gauge arc) slots on any Wear OS 3.0+ watch face; refreshes every 15 minutes and immediately when synced from the phone.
+- **Wear OS Tile:** Swipe right from the watch face for a glanceable ProtoLayout card showing station name, temperature, feels-like, humidity, wind, and daily rain, with a **Details** chip to open the full dashboard.
 - **Rich US Imperial Metrics:** Outdoor temperature, feels-like, humidity, Wind (speed, gust, 16-point compass, daily max), Rain (daily, hourly, event, monthly), Solar & UV, Atmosphere (pressure & dew point), Soil Moisture + battery, and automatic Indoor readings.
 - **Battery-Friendly:** On-demand refresh with a 60-second wake cooldown and zero background polling.
 - **Shared Core (`:common`):** Single Ambient Weather REST API v1 client, JSON models, Data Layer constants, and JVM unit tests shared by both apps.
@@ -72,7 +74,7 @@ adb connect <WATCH_IP>:<CONNECT_PORT>
 ## 4. Run Unit Tests & Build Release APKs
 
 ```bash
-./gradlew :common:testDebugUnitTest :wear:assembleRelease :mobile:assembleRelease
+./gradlew :common:testDebugUnitTest :wear:testDebugUnitTest :wear:assembleRelease :mobile:assembleRelease
 ```
 
 ## 5. Creating a GitHub Release

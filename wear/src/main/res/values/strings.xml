@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Ambient Weather</string>
+    <string name="complication_label">Ambient Weather</string>
+    <string name="tile_label">Ambient Weather</string>
+    <string name="tile_description">Current outdoor temperature, humidity, wind, and rain from your Ambient Weather station.</string>
 </resources>

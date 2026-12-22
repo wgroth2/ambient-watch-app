@@ -51,7 +51,7 @@ flowchart LR
 | --- | --- | --- |
 | **`:common`** | `com.billroth.ambientwatch.common` / `.data` | Shared Official Ambient Weather REST API v1 client (`AmbientWeatherRepository`), `@Serializable` models, `StationSummary`, derived weather helpers, `DataLayerConstants`, and JVM unit tests. |
 | **`:mobile`** | `com.billroth.ambientwatch.mobile` | Material 3 phone companion for pasting the user's API key, auto-discovering stations by name, syncing config via `DataClient`, and prompting Play Store watch installation if `:wear` is missing. |
-| **`:wear`** | `com.billroth.ambientwatch` | Wear OS Compose dashboard, background `WearableListenerService`, local `DataStore`, startup `DataClient` pull, and `SetupRequired` reminder with **Open on Phone** launcher. |
+| **`:wear`** | `com.billroth.ambientwatch` | Wear OS Compose dashboard, Watch Face Complication (`AmbientComplicationService`), Wear OS Tile (`AmbientWeatherTileService`), background `WearableListenerService`, local `DataStore`, startup `DataClient` pull, and `SetupRequired` reminder with **Open on Phone** launcher. |
 
 ---
 
@@ -81,4 +81,11 @@ flowchart LR
 
 ### 2.6 Lightweight Networking & Serialization
 - **Decision:** `OkHttp` + `kotlinx.serialization.json` in `:common` with `ignoreUnknownKeys = true`.
-- **Why:** Fast compile-time serialization, minimal APK size (~1.9 MB minified), and forward compatibility if Ambient Weather adds new sensor fields.
+- **Why:** Fast compile-time serialization, minimal APK size, and forward compatibility if Ambient Weather adds new sensor fields.
+
+### 2.7 Watch Face Complications & Wear OS Tiles
+- **Decision:** Provide `AmbientComplicationService` (`SuspendingComplicationDataSourceService` supporting `SHORT_TEXT`, `LONG_TEXT`, and `RANGED_VALUE`, 15-minute update period) and `AmbientWeatherTileService` (`TileService` using `ProtoLayout` `PrimaryLayout`, 15-minute freshness interval), backed by pure Kotlin formatters (`ComplicationFormatters`, `TileFormatters`).
+- **Why:**
+  - **At-a-Glance UX:** Users can view live temperature directly on their watch face or with a single swipe to the Tile without opening the full app.
+  - **Instant Sync Updates:** `ConfigSyncListenerService` triggers `ComplicationDataSourceUpdateRequester.requestUpdateAll()` and `TileService.getUpdater().requestUpdate(...)` whenever the phone pushes a new API key or station.
+  - **Fast JVM Testability:** Separating pure display formatting (`ComplicationFormatters`, `TileFormatters`) from Android service bindings enables fast, deterministic unit tests (`ComplicationFormattersTest`, `TileFormattersTest`) without requiring Robolectric or an emulator.
