@@ -119,13 +119,45 @@ class AmbientModelsTest {
     }
 
     /**
-     * Verifies relative observation time formatting for recent and older timestamps.
+     * Verifies relative observation time formatting for recent, future, multi-day, and missing timestamps.
      */
     @Test
-    fun formatRelativeTime_formatsSecondsMinutesAndHours() {
+    fun formatRelativeTime_formatsSecondsMinutesHoursDaysAndInvalid() {
         val now = 1_800_000_000_000L
         assertEquals("Just now", formatRelativeTime(now - 20_000L, now))
+        assertEquals("Just now", formatRelativeTime(now + 30_000L, now))
         assertEquals("5m ago", formatRelativeTime(now - 300_000L, now))
         assertEquals("2h ago", formatRelativeTime(now - 7_200_000L, now))
+        assertEquals("3d ago", formatRelativeTime(now - 3 * 86_400_000L, now))
+        assertEquals("Unknown", formatRelativeTime(null, now))
+        assertEquals("Unknown", formatRelativeTime(0L, now))
+    }
+
+    /**
+     * Verifies Magnus-Tetens dew point edge cases: 100% humidity equals air temp, invalid inputs return null.
+     */
+    @Test
+    fun computeDewPointF_handlesEdgeAndInvalidInputs() {
+        assertEquals(68.0, computeDewPointF(68.0, 100)!!, 0.05)
+        assertEquals(null, computeDewPointF(null, 50))
+        assertEquals(null, computeDewPointF(68.0, null))
+        assertEquals(null, computeDewPointF(68.0, 0))
+        assertEquals(null, computeDewPointF(68.0, 101))
+    }
+
+    /**
+     * Verifies compass normalization for negative and >360° angles, and station summary name fallbacks.
+     */
+    @Test
+    fun degreesToCompassAndStationSummary_handleEdgeCases() {
+        assertEquals("NW", degreesToCompass(-45))
+        assertEquals("N", degreesToCompass(360))
+        assertEquals("E", degreesToCompass(450))
+
+        val macOnly = AmbientDevice(macAddress = "AA:BB:CC:DD:EE:FF", info = AmbientDeviceInfo(name = "  "))
+        assertEquals("AA:BB:CC:DD:EE:FF", macOnly.toStationSummary().name)
+
+        val completelyBlank = AmbientDevice(macAddress = "", info = null)
+        assertEquals("Ambient Station", completelyBlank.toStationSummary().name)
     }
 }

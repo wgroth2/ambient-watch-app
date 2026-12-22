@@ -77,15 +77,55 @@ class TileFormattersTest {
     }
 
     /**
-     * Verifies ARGB temperature color bands across cold, cool, mild, warm, and hot ranges.
+     * Verifies ARGB temperature color bands across cold, cool, mild, warm, hot, and null ranges.
      */
     @Test
     fun temperatureColorArgb_matchesAllBands() {
+        assertEquals(TileFormatters.COLOR_PRIMARY, TileFormatters.temperatureColorArgb(null))
         assertEquals(TileFormatters.COLOR_COOL, TileFormatters.temperatureColorArgb(38.0))
         assertEquals(TileFormatters.COLOR_PRIMARY, TileFormatters.temperatureColorArgb(55.0))
         assertEquals(TileFormatters.COLOR_MILD, TileFormatters.temperatureColorArgb(72.0))
         assertEquals(TileFormatters.COLOR_WARM, TileFormatters.temperatureColorArgb(85.0))
         assertEquals(TileFormatters.COLOR_HOT, TileFormatters.temperatureColorArgb(98.0))
+    }
+
+    /**
+     * Verifies sparse snapshots with missing optional fields fall back cleanly to placeholders and updated time.
+     */
+    @Test
+    fun fromSnapshot_sparseSnapshotFallsBackToRelativeUpdatedTime() {
+        val now = 1_800_000_000_000L
+        val sparse = WeatherSnapshot(
+            stationName = "Backyard",
+            macAddress = "00:11:22:33:44:55",
+            observedAtMillis = now - 180_000L,
+            tempF = null,
+            feelsLikeF = null,
+            dewPointF = null,
+            humidityPct = null,
+            windSpeedMph = null,
+            windGustMph = null,
+            maxDailyGustMph = null,
+            windDirDegrees = null,
+            windCompass = null,
+            hourlyRainIn = null,
+            dailyRainIn = null,
+            eventRainIn = null,
+            monthlyRainIn = null,
+            uvIndex = null,
+            uvCategory = null,
+            solarRadiationWm2 = null,
+            pressureRelInHg = null,
+            soilHumidityPct = null,
+            soilBatteryOk = null,
+            indoorTempF = null,
+            indoorHumidityPct = null
+        )
+
+        val model = TileFormatters.fromSnapshot(sparse, nowMillis = now)
+        assertEquals("--°F", model.heroText)
+        assertEquals("Updated 3m ago", model.primarySummary)
+        assertEquals("Updated 3m ago", model.secondarySummary)
     }
 
     /**

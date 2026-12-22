@@ -12,6 +12,7 @@
         <list>
           <option value=":common:testDebugUnitTest" />
           <option value=":wear:testDebugUnitTest" />
+          <option value=":mobile:testDebugUnitTest" />
         </list>
       </option>
       <option name="vmOptions" />
