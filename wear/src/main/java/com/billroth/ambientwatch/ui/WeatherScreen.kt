@@ -102,7 +102,10 @@ fun WeatherScreen(
             when (uiState) {
                 WeatherUiState.Loading -> LoadingView()
                 is WeatherUiState.SetupRequired -> SetupRequiredView(
-                    statusMessage = uiState.statusMessage,
+                    prompt = SetupPromptFormatter.format(
+                        phoneStatus = uiState.phoneStatus,
+                        feedbackMessage = uiState.statusMessage
+                    ),
                     onOpenPhoneSetup = onOpenPhoneSetup,
                     onRetry = onRefresh
                 )
@@ -146,15 +149,16 @@ private fun LoadingView() {
 }
 
 /**
- * Reminder screen shown when no Ambient Weather API key has been synced from the phone app yet.
+ * Watch-first onboarding and setup reminder screen tailored to whether the phone companion is
+ * already installed on the paired Android phone.
  *
- * @param statusMessage Optional status feedback shown after tapping "Open on Phone".
+ * @param prompt Formatted [SetupPromptModel] with title, guidance, and chip labels.
  * @param onOpenPhoneSetup Callback to open the `:mobile` setup screen or Play Store on the phone.
- * @param onRetry Callback to re-check synced configuration from the Wearable Data Layer.
+ * @param onRetry Callback to re-check companion installation and synced configuration.
  */
 @Composable
 private fun SetupRequiredView(
-    statusMessage: String?,
+    prompt: SetupPromptModel,
     onOpenPhoneSetup: () -> Unit,
     onRetry: () -> Unit
 ) {
@@ -166,7 +170,7 @@ private fun SetupRequiredView(
         verticalArrangement = Arrangement.Center
     ) {
         Text(
-            text = "Add API Key on Phone",
+            text = prompt.title,
             color = AmbientColors.WarmAccent,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
@@ -174,8 +178,7 @@ private fun SetupRequiredView(
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = statusMessage
-                ?: "Open Ambient Weather on your phone to add your API key & pick your station.",
+            text = prompt.message,
             color = AmbientColors.TextSecondary,
             fontSize = 11.sp,
             textAlign = TextAlign.Center,
@@ -186,11 +189,11 @@ private fun SetupRequiredView(
         Spacer(modifier = Modifier.height(8.dp))
         Chip(
             onClick = onOpenPhoneSetup,
-            label = { Text(text = "Open on Phone", fontSize = 11.sp, maxLines = 1) },
+            label = { Text(text = prompt.primaryActionLabel, fontSize = 11.sp, maxLines = 1) },
             icon = {
                 Icon(
                     imageVector = Icons.Rounded.PhoneAndroid,
-                    contentDescription = "Open on Phone",
+                    contentDescription = prompt.primaryActionLabel,
                     modifier = Modifier.size(16.dp)
                 )
             },
@@ -199,11 +202,11 @@ private fun SetupRequiredView(
         Spacer(modifier = Modifier.height(4.dp))
         Chip(
             onClick = onRetry,
-            label = { Text(text = "Check Sync", fontSize = 11.sp, maxLines = 1) },
+            label = { Text(text = prompt.secondaryActionLabel, fontSize = 11.sp, maxLines = 1) },
             icon = {
                 Icon(
                     imageVector = Icons.Rounded.Refresh,
-                    contentDescription = "Check Sync",
+                    contentDescription = prompt.secondaryActionLabel,
                     modifier = Modifier.size(15.dp)
                 )
             },

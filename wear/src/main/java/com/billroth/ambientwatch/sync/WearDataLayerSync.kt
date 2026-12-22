@@ -22,12 +22,55 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
 /**
- * Helper for pulling persisted DataClient configuration and launching the phone companion.
- *
- * Pulling persisted DataItems on startup guarantees that if a user configures their API key
- * on the phone *before* installing the watch app, the watch still receives the config on first launch.
+ * Companion installation state detected from the watch via Wearable [CapabilityClient] & [NodeClient].
+ */
+enum class PhoneCompanionStatus {
+    /** Paired Android phone has the `:mobile` companion app installed. */
+    PHONE_APP_INSTALLED,
+
+    /** Paired Android phone is connected, but the `:mobile` companion app is not installed yet. */
+    PHONE_APP_NOT_INSTALLED,
+
+    /** No paired Android phone node is currently reachable. */
+    NO_PHONE_CONNECTED
+}
+
+/**
+ * Helper for pulling persisted DataClient configuration, detecting phone companion installation
+ * for smooth watch-first Play Store discovery, and launching the phone companion or Play Store.
  */
 object WearDataLayerSync {
+
+    /**
+     * Checks whether a paired Android phone is connected and has the `:mobile` companion installed.
+     *
+     * @param context Application context.
+     * @return [PhoneCompanionStatus] used to tailor watch-first onboarding prompts.
+     */
+    suspend fun checkPhoneCompanionStatus(context: Context): PhoneCompanionStatus =
+        withContext(Dispatchers.IO) {
+            try {
+                val capabilityInfo = Wearable.getCapabilityClient(context)
+                    .getCapability(
+                        DataLayerConstants.MOBILE_APP_CAPABILITY,
+                        CapabilityClient.FILTER_ALL
+                    )
+                    .await()
+                if (capabilityInfo.nodes.isNotEmpty()) {
+                    // Labeled return exits withContext early once the phone companion capability is confirmed.
+                    return@withContext PhoneCompanionStatus.PHONE_APP_INSTALLED
+                }
+
+                val connectedNodes = Wearable.getNodeClient(context).connectedNodes.await()
+                if (connectedNodes.isNotEmpty()) {
+                    PhoneCompanionStatus.PHONE_APP_NOT_INSTALLED
+                } else {
+                    PhoneCompanionStatus.NO_PHONE_CONNECTED
+                }
+            } catch (_: Exception) {
+                PhoneCompanionStatus.NO_PHONE_CONNECTED
+            }
+        }
 
     /**
      * Reads any persisted `/ambient/station_config` DataItem from Google Play Services and saves it
@@ -69,40 +112,46 @@ object WearDataLayerSync {
     }
 
     /**
-     * Opens the `:mobile` setup screen on the paired Android phone if installed, or falls back
-     * to opening the Google Play Store listing for this app on the phone.
+     * Opens the `:mobile` setup screen on the paired Android phone if installed, or opens the
+     * Google Play Store listing for this app on the phone so watch-first installers can add it in one tap.
      *
      * @param context Activity or application context.
-     * @return Human-readable status feedback suitable for a brief watch prompt.
+     * @return Pair of updated [PhoneCompanionStatus] and user-facing confirmation text.
      */
-    suspend fun openPhoneSetupOrPlayStore(context: Context): String = withContext(Dispatchers.IO) {
-        try {
-            val capabilityInfo = Wearable.getCapabilityClient(context)
-                .getCapability(
-                    DataLayerConstants.MOBILE_APP_CAPABILITY,
-                    CapabilityClient.FILTER_ALL
-                )
-                .await()
+    suspend fun openPhoneSetupOrPlayStore(context: Context): Pair<PhoneCompanionStatus, String> =
+        withContext(Dispatchers.IO) {
+            val status = checkPhoneCompanionStatus(context)
+            try {
+                val targetUri = when (status) {
+                    PhoneCompanionStatus.PHONE_APP_INSTALLED ->
+                        Uri.parse(DataLayerConstants.PHONE_SETUP_DEEP_LINK)
+                    PhoneCompanionStatus.PHONE_APP_NOT_INSTALLED,
+                    PhoneCompanionStatus.NO_PHONE_CONNECTED ->
+                        Uri.parse("market://details?id=${DataLayerConstants.APP_PACKAGE_NAME}")
+                }
 
-            val hasPhoneApp = capabilityInfo.nodes.isNotEmpty()
-            val targetUri = if (hasPhoneApp) {
-                Uri.parse(DataLayerConstants.PHONE_SETUP_DEEP_LINK)
-            } else {
-                Uri.parse("market://details?id=${DataLayerConstants.APP_PACKAGE_NAME}")
+                val remoteIntent = Intent(Intent.ACTION_VIEW)
+                    .addCategory(Intent.CATEGORY_BROWSABLE)
+                    .setData(targetUri)
+
+                RemoteActivityHelper(context).startRemoteActivity(remoteIntent)
+                val message = when (status) {
+                    PhoneCompanionStatus.PHONE_APP_INSTALLED ->
+                        "Check your phone to add your API key."
+                    PhoneCompanionStatus.PHONE_APP_NOT_INSTALLED ->
+                        "Opened Play Store on your phone — install & add your API key."
+                    PhoneCompanionStatus.NO_PHONE_CONNECTED ->
+                        "Install Ambient Weather Watch from Google Play on your Android phone."
+                }
+                status to message
+            } catch (_: Exception) {
+                val fallback = when (status) {
+                    PhoneCompanionStatus.PHONE_APP_INSTALLED ->
+                        "Open Ambient Weather Watch on your phone to add your API key."
+                    else ->
+                        "Install Ambient Weather Watch from Google Play on your phone."
+                }
+                status to fallback
             }
-
-            val remoteIntent = Intent(Intent.ACTION_VIEW)
-                .addCategory(Intent.CATEGORY_BROWSABLE)
-                .setData(targetUri)
-
-            RemoteActivityHelper(context).startRemoteActivity(remoteIntent)
-            if (hasPhoneApp) {
-                "Check your phone to add your API key."
-            } else {
-                "Opened Play Store on your phone."
-            }
-        } catch (_: Exception) {
-            "Open the Ambient Weather app on your phone."
         }
-    }
 }

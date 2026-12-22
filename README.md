@@ -8,7 +8,8 @@ Built for **Wear OS 3.0+ round watches (API 30+)**—including **Google Pixel Wa
 
 1. **Install on Phone & Watch** (from Google Play's single listing or sideloaded APKs).
 2. **Add API Key on Phone:** Open **Ambient Weather Watch** on your phone, paste your personal Ambient Weather **API Key**, and tap **Find Stations**. Your station(s) are discovered automatically by **Station Name** (auto-selected if you have one; pick from a list if you have multiple).
-3. **Sync & Open on Watch:** Tap **Sync to Watch** (persistent via Google Play Services' Wearable `DataClient`, so it works even if you install the watch app *after* entering your key!). Open the watch app to view live weather. If no API key has been synced yet, the watch displays a reminder with a one-tap **Open on Phone** button.
+3. **Sync & Open on Watch:** Tap **Sync to Watch** (persistent via Google Play Services' Wearable `DataClient`, so it works even if you install the watch app *after* entering your key!). Open the watch app to view live weather.
+4. **Watch-First Play Store Discovery:** If a user discovers and installs the app on their watch *first* (without the phone app), the watch detects the missing phone companion via `CapabilityClient` and shows an **"Install on Phone"** button that opens this app's Google Play Store listing directly on their paired phone. Once installed, it switches to **"Open on Phone"** and syncs automatically.
 
 ## Features
 

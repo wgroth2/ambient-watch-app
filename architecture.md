@@ -57,9 +57,9 @@ flowchart LR
 
 ## 2. Key Technical Decisions & Rationale
 
-### 2.1 Single Google Play Listing via Shared `applicationId` + Distinct `versionCode`s
-- **Decision:** Both `:mobile` and `:wear` use `applicationId = "com.billroth.ambientwatch"` with separate version-code bands (`10001+` for `:mobile`, `20001+` for `:wear`).
-- **Why:** Google Play Console links both `.aab` bundles under one Play Store listing when the Wear OS form factor is enabled, allowing consumers to install both apps from one page (`Install ▾`) and enabling `CapabilityClient` / `RemoteActivityHelper` cross-device discovery.
+### 2.1 Single Google Play Listing & Smooth Watch-First Discovery
+- **Decision:** Both `:mobile` and `:wear` use `applicationId = "com.billroth.ambientwatch"` with separate version-code bands (`10001+` for `:mobile`, `20001+` for `:wear`), and `:wear` actively detects `PhoneCompanionStatus` (`PHONE_APP_INSTALLED`, `PHONE_APP_NOT_INSTALLED`, `NO_PHONE_CONNECTED`) via `CapabilityClient` + `NodeClient`.
+- **Why:** Google Play Console links both `.aab` bundles under one Play Store listing when the Wear OS form factor is enabled. If a user discovers and installs the app directly from the **watch Play Store first**, `SetupPromptFormatter` and `WearDataLayerSync` tailor the onboarding screen to show **"Install on Phone"** (opening `market://details?id=com.billroth.ambientwatch` on the paired Android phone via `RemoteActivityHelper`) rather than a dead-end error, then automatically switch to **"Open on Phone"** (`ambientwatch://setup`) and live weather once configured.
 
 ### 2.2 Persistent `DataClient` Over `MessageClient`
 - **Decision:** Sync API key and selected station via `Wearable.getDataClient().putDataItem(...)` at `/ambient/station_config` rather than fire-and-forget `MessageClient`.

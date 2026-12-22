@@ -17,6 +17,7 @@ import com.billroth.ambientwatch.BuildConfig
 import com.billroth.ambientwatch.data.AmbientWeatherRepository
 import com.billroth.ambientwatch.data.WeatherFetchResult
 import com.billroth.ambientwatch.data.WeatherSnapshot
+import com.billroth.ambientwatch.sync.PhoneCompanionStatus
 import com.billroth.ambientwatch.sync.StationConfigStore
 import com.billroth.ambientwatch.sync.WatchStationConfig
 import com.billroth.ambientwatch.sync.WearDataLayerSync
@@ -38,9 +39,13 @@ sealed interface WeatherUiState {
     /**
      * No Ambient Weather API key has been synced from the phone app yet.
      *
-     * @property statusMessage Optional brief feedback shown after tapping "Open on Phone".
+     * @property phoneStatus Whether the paired phone already has `:mobile` installed.
+     * @property statusMessage Optional brief feedback shown after tapping the phone action chip.
      */
-    data class SetupRequired(val statusMessage: String? = null) : WeatherUiState
+    data class SetupRequired(
+        val phoneStatus: PhoneCompanionStatus = PhoneCompanionStatus.PHONE_APP_NOT_INSTALLED,
+        val statusMessage: String? = null
+    ) : WeatherUiState
 
     /**
      * Weather data is available for display.
@@ -96,7 +101,8 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
                     val configChanged = config != activeConfig
                     activeConfig = config
                     if (config.apiKey.isBlank()) {
-                        _uiState.value = WeatherUiState.SetupRequired()
+                        val phoneStatus = WearDataLayerSync.checkPhoneCompanionStatus(getApplication())
+                        _uiState.value = WeatherUiState.SetupRequired(phoneStatus = phoneStatus)
                     } else if (configChanged || _uiState.value !is WeatherUiState.Content) {
                         fetchWithConfig(config, force = true)
                     }
@@ -115,7 +121,8 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
             val current = configStore.readCurrent()
             activeConfig = current
             if (current.apiKey.isBlank()) {
-                _uiState.value = WeatherUiState.SetupRequired()
+                val phoneStatus = WearDataLayerSync.checkPhoneCompanionStatus(getApplication())
+                _uiState.value = WeatherUiState.SetupRequired(phoneStatus = phoneStatus)
                 return@launch
             }
             fetchWithConfig(current, force = force)
@@ -124,15 +131,15 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
 
     /**
      * Requests the paired Android phone to open the Ambient Weather companion setup screen
-     * (or its Play Store listing if the phone app is not installed).
+     * (or its Play Store listing if the phone app is not installed yet).
      */
     fun openPhoneSetup() {
         viewModelScope.launch {
-            val feedback = WearDataLayerSync.openPhoneSetupOrPlayStore(getApplication())
-            val current = _uiState.value
-            if (current is WeatherUiState.SetupRequired) {
-                _uiState.value = current.copy(statusMessage = feedback)
-            }
+            val (phoneStatus, feedback) = WearDataLayerSync.openPhoneSetupOrPlayStore(getApplication())
+            _uiState.value = WeatherUiState.SetupRequired(
+                phoneStatus = phoneStatus,
+                statusMessage = feedback
+            )
         }
     }
 
@@ -161,7 +168,8 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
         try {
             when (val result = repository.fetchCurrentWeather(config.apiKey, config.stationMac)) {
                 WeatherFetchResult.MissingCredentials -> {
-                    _uiState.value = WeatherUiState.SetupRequired()
+                    val phoneStatus = WearDataLayerSync.checkPhoneCompanionStatus(getApplication())
+                    _uiState.value = WeatherUiState.SetupRequired(phoneStatus = phoneStatus)
                 }
                 is WeatherFetchResult.Success -> {
                     lastFetchCompletedAtMillis = System.currentTimeMillis()
