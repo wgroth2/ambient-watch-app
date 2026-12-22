@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Advertises this phone companion so the :wear watch app can detect installation -->
+    <string-array name="android_wear_capabilities">
+        <item>ambient_weather_mobile_app</item>
+    </string-array>
+</resources>
