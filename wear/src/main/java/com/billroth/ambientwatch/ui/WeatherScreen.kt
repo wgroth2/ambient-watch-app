@@ -69,6 +69,7 @@ import com.billroth.ambientwatch.data.formatRelativeTime
 import com.billroth.ambientwatch.ui.theme.AmbientColors
 import com.billroth.ambientwatch.ui.theme.AmbientWatchTheme
 import com.billroth.ambientwatch.ui.theme.temperatureAccentColor
+import com.billroth.ambientwatch.util.BuildInfo
 
 /**
  * Root Wear OS screen rendering the current [WeatherUiState] inside a round-watch [Scaffold].
@@ -445,15 +446,27 @@ private fun WeatherDashboard(
         }
 
         item {
-            Text(
-                text = "v${BuildConfig.VERSION_NAME} • #${BuildConfig.BUILD_NUMBER}",
-                color = AmbientColors.TextSecondary,
-                fontSize = 10.sp,
-                textAlign = TextAlign.Center,
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 2.dp)
-            )
+                    .padding(top = 4.dp, start = 12.dp, end = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "Version ${BuildConfig.VERSION_NAME}",
+                    color = AmbientColors.TextSecondary,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = BuildInfo.formatBuildTime(),
+                    color = AmbientColors.TextSecondary,
+                    fontSize = 9.sp,
+                    lineHeight = 12.sp,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
     }
 }
