@@ -11,18 +11,18 @@ It supports any **Wear OS 3.0+ round watch** (Google Pixel Watch 1/2/3+, Samsung
 
 ## 1. Download the Release APKs
 
-From the [GitHub Releases](https://github.com/wgroth2/ambient-watch-app/releases) page, download both signed APKs from the latest release (e.g., `v1.1.0`):
+From the [GitHub Releases](https://github.com/wgroth2/ambient-watch-app/releases) page, download both signed APKs from the latest release (e.g., `v1.2.0`):
 
-1. **`ambient-watch-app-v1.1.0-phone.apk`** — install on your **Android phone**.
-2. **`ambient-watch-app-v1.1.0-wear.apk`** — install on your **Wear OS watch**.
+1. **`ambient-watch-app-v1.2.0-phone.apk`** — install on your **Android phone**.
+2. **`ambient-watch-app-v1.2.0-wear.apk`** — install on your **Wear OS watch**.
 
-*(Optional)* Verify checksums against `ambient-watch-app-v1.1.0.sha256`.
+*(Optional)* Verify checksums against `ambient-watch-app-v1.2.0.sha256`.
 
 ---
 
 ## 2. Install the Phone Companion App
 
-1. Open `ambient-watch-app-v1.1.0-phone.apk` on your Android phone (from **Downloads** or your browser).
+1. Open `ambient-watch-app-v1.2.0-phone.apk` on your Android phone (from **Downloads** or your browser).
 2. If prompted that your browser/file manager is not allowed to install unknown apps:
    - Tap **Settings** → turn on **Allow from this source** → go back and tap the APK again.
 3. If **Google Play Protect** shows *"App scan recommended"* or *"Unsafe app blocked"* (normal for newly signed sideloaded APKs):
@@ -51,7 +51,7 @@ Wear OS does not allow tapping `.apk` files directly in a watch browser. Use eit
    - **Google Pixel Watch:** **Settings → System → About → Versions** → tap **Build number** 7 times.
    - **Samsung Galaxy Watch (4/5/6/7/8/Ultra):** **Settings → About watch → Software information** → tap **Software version** 5 times.
    - Go to **Settings → Developer options** → turn on **ADB debugging** and **Wireless debugging** (*Always allow on this network*).
-3. Keep your phone and watch on the **same Wi-Fi network**, pair in Wear Installer 2 / GeminiMan, select `ambient-watch-app-v1.1.0-wear.apk`, and tap **Install**.
+3. Keep your phone and watch on the **same Wi-Fi network**, pair in Wear Installer 2 / GeminiMan, select `ambient-watch-app-v1.2.0-wear.apk`, and tap **Install**.
 
 ### Method B: From a Mac/PC via `adb`
 1. Enable **Wireless debugging** on your watch (steps above) and keep the watch connected to the same Wi-Fi network as your computer. *(Tip: On Pixel Watch 2, temporarily turning Bluetooth off on the watch keeps Wi-Fi awake while pairing.)*
@@ -62,7 +62,7 @@ Wear OS does not allow tapping `.apk` files directly in a watch browser. Use eit
 3. Press Back once on the watch to see the main **IP address & Port**, then connect and install:
    ```bash
    adb connect <WATCH_IP>:<CONNECT_PORT>
-   adb install -r ambient-watch-app-v1.1.0-wear.apk
+   adb install -r ambient-watch-app-v1.2.0-wear.apk
    ```
 4. Turn **Wireless debugging** back off on your watch when finished to conserve battery.
 
