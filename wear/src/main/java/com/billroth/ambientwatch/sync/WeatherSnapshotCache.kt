@@ -51,8 +51,9 @@ data class CachedWeatherSnapshot(
     ): Boolean {
         val macMatches = requestedMac.isBlank() ||
             snapshot.macAddress.equals(requestedMac.trim(), ignoreCase = true)
-        val age = (nowMillis - cachedAtMillis).coerceAtLeast(0L)
-        return macMatches && age < freshWindowMs
+        val age = nowMillis - cachedAtMillis
+        // Reject negative age too so a backward system clock jump forces a fresh fetch instead of pinning stale data.
+        return macMatches && age in 0L until freshWindowMs
     }
 
     companion object {

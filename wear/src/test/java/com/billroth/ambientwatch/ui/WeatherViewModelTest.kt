@@ -202,6 +202,8 @@ class WeatherViewModelTest {
         assertTrue(entry.isFreshFor("", nowMillis = now))
         assertFalse(entry.isFreshFor("AA:BB:CC:DD:EE:FF", nowMillis = now))
         assertFalse(entry.isFreshFor("F8:B3:B7:8E:50:34", nowMillis = now + 120_000L))
+        // Backward clock jump (now < cachedAt) must invalidate the cache rather than pinning it fresh.
+        assertFalse(entry.isFreshFor("F8:B3:B7:8E:50:34", nowMillis = now - 90_000L))
         assertNull(FakeSnapshotCache().stored)
     }
 
