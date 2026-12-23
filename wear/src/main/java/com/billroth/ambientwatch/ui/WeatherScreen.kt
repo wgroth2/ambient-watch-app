@@ -63,12 +63,12 @@ import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
 import androidx.wear.compose.material.Vignette
 import androidx.wear.compose.material.VignettePosition
+import com.billroth.ambientwatch.BuildConfig
 import com.billroth.ambientwatch.data.WeatherSnapshot
 import com.billroth.ambientwatch.data.formatRelativeTime
 import com.billroth.ambientwatch.ui.theme.AmbientColors
 import com.billroth.ambientwatch.ui.theme.AmbientWatchTheme
 import com.billroth.ambientwatch.ui.theme.temperatureAccentColor
-import java.util.Locale
 
 /**
  * Root Wear OS screen rendering the current [WeatherUiState] inside a round-watch [Scaffold].
@@ -335,10 +335,10 @@ private fun WeatherDashboard(
                 icon = Icons.Rounded.Air,
                 accentColor = AmbientColors.SecondaryAccent,
                 rows = listOf(
-                    "Speed" to formatMph(snapshot.windSpeedMph),
-                    "Gust" to formatMph(snapshot.windGustMph),
-                    "Direction" to formatWindDirection(snapshot.windCompass, snapshot.windDirDegrees),
-                    "Max Today" to formatMph(snapshot.maxDailyGustMph)
+                    "Speed" to WeatherFormatters.formatMph(snapshot.windSpeedMph),
+                    "Gust" to WeatherFormatters.formatMph(snapshot.windGustMph),
+                    "Direction" to WeatherFormatters.formatWindDirection(snapshot.windCompass, snapshot.windDirDegrees),
+                    "Max Today" to WeatherFormatters.formatMph(snapshot.maxDailyGustMph)
                 )
             )
         }
@@ -349,10 +349,10 @@ private fun WeatherDashboard(
                 icon = Icons.Rounded.WaterDrop,
                 accentColor = AmbientColors.CoolAccent,
                 rows = listOf(
-                    "Daily" to formatInches(snapshot.dailyRainIn),
-                    "Hourly" to formatInchesPerHour(snapshot.hourlyRainIn),
-                    "Event" to formatInches(snapshot.eventRainIn),
-                    "Monthly" to formatInches(snapshot.monthlyRainIn)
+                    "Daily" to WeatherFormatters.formatInches(snapshot.dailyRainIn),
+                    "Hourly" to WeatherFormatters.formatInchesPerHour(snapshot.hourlyRainIn),
+                    "Event" to WeatherFormatters.formatInches(snapshot.eventRainIn),
+                    "Monthly" to WeatherFormatters.formatInches(snapshot.monthlyRainIn)
                 )
             )
         }
@@ -363,8 +363,8 @@ private fun WeatherDashboard(
                 icon = Icons.Rounded.WbSunny,
                 accentColor = AmbientColors.WarmAccent,
                 rows = listOf(
-                    "UV Index" to formatUv(snapshot.uvIndex, snapshot.uvCategory),
-                    "Solar" to formatSolar(snapshot.solarRadiationWm2)
+                    "UV Index" to WeatherFormatters.formatUv(snapshot.uvIndex, snapshot.uvCategory),
+                    "Solar" to WeatherFormatters.formatSolar(snapshot.solarRadiationWm2)
                 )
             )
         }
@@ -375,8 +375,8 @@ private fun WeatherDashboard(
                 icon = Icons.Rounded.Compress,
                 accentColor = AmbientColors.MildAccent,
                 rows = listOf(
-                    "Pressure" to formatPressure(snapshot.pressureRelInHg),
-                    "Dew Point" to formatTemp(snapshot.dewPointF)
+                    "Pressure" to WeatherFormatters.formatPressure(snapshot.pressureRelInHg),
+                    "Dew Point" to WeatherFormatters.formatTemp(snapshot.dewPointF)
                 )
             )
         }
@@ -407,8 +407,8 @@ private fun WeatherDashboard(
                     icon = Icons.Rounded.Home,
                     accentColor = AmbientColors.PrimaryAccent,
                     rows = listOf(
-                        "Temp" to formatTemp(snapshot.indoorTempF),
-                        "Humidity" to formatPercent(snapshot.indoorHumidityPct)
+                        "Temp" to WeatherFormatters.formatTemp(snapshot.indoorTempF),
+                        "Humidity" to WeatherFormatters.formatPercent(snapshot.indoorHumidityPct)
                     )
                 )
             }
@@ -441,6 +441,18 @@ private fun WeatherDashboard(
                     }
                 },
                 colors = ChipDefaults.secondaryChipColors()
+            )
+        }
+
+        item {
+            Text(
+                text = "v${BuildConfig.VERSION_NAME} • #${BuildConfig.BUILD_NUMBER}",
+                color = AmbientColors.TextSecondary,
+                fontSize = 10.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 2.dp)
             )
         }
     }
@@ -481,7 +493,7 @@ private fun HeroHeader(
         Spacer(modifier = Modifier.height(2.dp))
 
         Text(
-            text = formatTemp(snapshot.tempF),
+            text = WeatherFormatters.formatTemp(snapshot.tempF),
             color = tempColor,
             fontSize = if (isSmallRound) 36.sp else 42.sp,
             fontWeight = FontWeight.Bold,
@@ -496,7 +508,7 @@ private fun HeroHeader(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Feels ${formatTempRounded(snapshot.feelsLikeF)}",
+                text = "Feels ${WeatherFormatters.formatTempRounded(snapshot.feelsLikeF)}",
                 color = AmbientColors.TextPrimary,
                 fontSize = 12.sp
             )
@@ -506,7 +518,7 @@ private fun HeroHeader(
                 fontSize = 12.sp
             )
             Text(
-                text = "RH ${formatPercent(snapshot.humidityPct)}",
+                text = "RH ${WeatherFormatters.formatPercent(snapshot.humidityPct)}",
                 color = AmbientColors.TextPrimary,
                 fontSize = 12.sp
             )
@@ -596,101 +608,6 @@ private fun MetricCard(
         }
     }
 }
-
-/**
- * Formats a temperature in °F with one decimal place.
- *
- * @param tempF Temperature value in Fahrenheit.
- * @return Formatted string (e.g., "50.9°F") or "—".
- */
-private fun formatTemp(tempF: Double?): String =
-    tempF?.let { String.format(Locale.US, "%.1f°F", it) } ?: "—"
-
-/**
- * Formats a temperature in °F rounded to the nearest whole degree.
- *
- * @param tempF Temperature value in Fahrenheit.
- * @return Formatted string (e.g., "51°") or "—".
- */
-private fun formatTempRounded(tempF: Double?): String =
-    tempF?.let { String.format(Locale.US, "%.0f°", it) } ?: "—"
-
-/**
- * Formats a percentage value.
- *
- * @param value Integer percentage (0-100).
- * @return Formatted string (e.g., "80%") or "—".
- */
-private fun formatPercent(value: Int?): String =
-    value?.let { "$it%" } ?: "—"
-
-/**
- * Formats a wind speed value in miles per hour.
- *
- * @param mph Wind speed in mph.
- * @return Formatted string (e.g., "3.1 mph") or "—".
- */
-private fun formatMph(mph: Double?): String =
-    mph?.let { String.format(Locale.US, "%.1f mph", it) } ?: "—"
-
-/**
- * Formats wind direction combining compass label and bearing in degrees.
- *
- * @param compass Compass abbreviation (e.g., "SW").
- * @param degrees Bearing in degrees (0-359).
- * @return Formatted string (e.g., "SW 218°") or "—".
- */
-private fun formatWindDirection(compass: String?, degrees: Int?): String =
-    if (compass != null && degrees != null) "$compass ${degrees}°" else "—"
-
-/**
- * Formats a rainfall accumulation in inches.
- *
- * @param inches Rainfall amount in inches.
- * @return Formatted string (e.g., "0.72 in") or "—".
- */
-private fun formatInches(inches: Double?): String =
-    inches?.let { String.format(Locale.US, "%.2f in", it) } ?: "—"
-
-/**
- * Formats an hourly rainfall rate in inches per hour.
- *
- * @param inchesPerHour Rainfall rate in in/hr.
- * @return Formatted string (e.g., "0.05 in/hr") or "—".
- */
-private fun formatInchesPerHour(inchesPerHour: Double?): String =
-    inchesPerHour?.let { String.format(Locale.US, "%.2f in/hr", it) } ?: "—"
-
-/**
- * Formats a UV index with its exposure category.
- *
- * @param uv Integer UV index.
- * @param category Risk category string.
- * @return Formatted string (e.g., "1 · Low") or "—".
- */
-private fun formatUv(uv: Int?, category: String?): String = when {
-    uv != null && category != null -> "$uv · $category"
-    uv != null -> "$uv"
-    else -> "—"
-}
-
-/**
- * Formats solar irradiance in watts per square meter.
- *
- * @param wm2 Solar radiation in W/m².
- * @return Formatted string (e.g., "154 W/m²") or "—".
- */
-private fun formatSolar(wm2: Double?): String =
-    wm2?.let { String.format(Locale.US, "%.0f W/m²", it) } ?: "—"
-
-/**
- * Formats barometric pressure in inches of mercury.
- *
- * @param inHg Barometric pressure in inHg.
- * @return Formatted string (e.g., "29.92 inHg") or "—".
- */
-private fun formatPressure(inHg: Double?): String =
-    inHg?.let { String.format(Locale.US, "%.2f inHg", it) } ?: "—"
 
 /**
  * Sample [WeatherSnapshot] used by Android Studio Compose Previews for small and large round watches.

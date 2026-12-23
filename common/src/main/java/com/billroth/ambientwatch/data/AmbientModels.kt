@@ -125,6 +125,7 @@ data class StationSummary(
  * @property indoorTempF Indoor temperature in degrees Fahrenheit, if reported.
  * @property indoorHumidityPct Indoor relative humidity percentage, if reported.
  */
+@Serializable
 data class WeatherSnapshot(
     val stationName: String,
     val macAddress: String,

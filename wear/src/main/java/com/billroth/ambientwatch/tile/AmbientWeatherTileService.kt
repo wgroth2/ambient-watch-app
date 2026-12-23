@@ -27,6 +27,8 @@ import androidx.wear.tiles.TileService
 import com.billroth.ambientwatch.BuildConfig
 import com.billroth.ambientwatch.MainActivity
 import com.billroth.ambientwatch.data.AmbientWeatherRepository
+import com.billroth.ambientwatch.data.WeatherFetchResult
+import com.billroth.ambientwatch.sync.DataStoreWeatherSnapshotCache
 import com.billroth.ambientwatch.sync.StationConfigStore
 import com.billroth.ambientwatch.sync.WearDataLayerSync
 import com.google.common.util.concurrent.ListenableFuture
@@ -58,16 +60,30 @@ class AmbientWeatherTileService : TileService() {
         requestParams: RequestBuilders.TileRequest
     ): ListenableFuture<TileBuilders.Tile> = serviceScope.future {
         val configStore = StationConfigStore(applicationContext)
+        val cache = DataStoreWeatherSnapshotCache(applicationContext)
         WearDataLayerSync.pullLatestConfig(applicationContext, configStore)
         val config = configStore.readCurrent()
 
         val model = if (config.apiKey.isBlank()) {
             TileFormatters.setupRequired()
         } else {
-            val repo = AmbientWeatherRepository(applicationKey = BuildConfig.AMBIENT_APP_KEY)
-            TileFormatters.fromFetchResult(
-                repo.fetchCurrentWeather(config.apiKey, config.stationMac)
-            )
+            val cached = cache.read()
+            if (cached != null && cached.isFreshFor(config.stationMac)) {
+                TileFormatters.fromSnapshot(cached.snapshot)
+            } else {
+                val repo = AmbientWeatherRepository(applicationKey = BuildConfig.AMBIENT_APP_KEY)
+                when (val result = repo.fetchCurrentWeather(config.apiKey, config.stationMac)) {
+                    is WeatherFetchResult.Success -> {
+                        cache.save(result.snapshot)
+                        TileFormatters.fromSnapshot(result.snapshot)
+                    }
+                    is WeatherFetchResult.Error -> {
+                        cached?.let { TileFormatters.fromSnapshot(it.snapshot) }
+                            ?: TileFormatters.fromFetchResult(result)
+                    }
+                    WeatherFetchResult.MissingCredentials -> TileFormatters.setupRequired()
+                }
+            }
         }
 
         val layout = buildTileLayout(requestParams, model)

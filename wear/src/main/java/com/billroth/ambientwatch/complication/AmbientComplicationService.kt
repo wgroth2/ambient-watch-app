@@ -24,6 +24,7 @@ import com.billroth.ambientwatch.MainActivity
 import com.billroth.ambientwatch.data.AmbientWeatherRepository
 import com.billroth.ambientwatch.data.WeatherFetchResult
 import com.billroth.ambientwatch.data.WeatherSnapshot
+import com.billroth.ambientwatch.sync.DataStoreWeatherSnapshotCache
 import com.billroth.ambientwatch.sync.StationConfigStore
 import com.billroth.ambientwatch.sync.WearDataLayerSync
 
@@ -81,17 +82,29 @@ class AmbientComplicationService : SuspendingComplicationDataSourceService() {
      */
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
         val configStore = StationConfigStore(applicationContext)
+        val cache = DataStoreWeatherSnapshotCache(applicationContext)
         WearDataLayerSync.pullLatestConfig(applicationContext, configStore)
         val config = configStore.readCurrent()
 
         val displayData = if (config.apiKey.isBlank()) {
             ComplicationFormatters.setupRequired()
         } else {
-            val repo = AmbientWeatherRepository(applicationKey = BuildConfig.AMBIENT_APP_KEY)
-            when (val result = repo.fetchCurrentWeather(config.apiKey, config.stationMac)) {
-                WeatherFetchResult.MissingCredentials -> ComplicationFormatters.setupRequired()
-                is WeatherFetchResult.Success -> ComplicationFormatters.fromSnapshot(result.snapshot)
-                is WeatherFetchResult.Error -> ComplicationFormatters.unavailable()
+            val cached = cache.read()
+            if (cached != null && cached.isFreshFor(config.stationMac)) {
+                ComplicationFormatters.fromSnapshot(cached.snapshot)
+            } else {
+                val repo = AmbientWeatherRepository(applicationKey = BuildConfig.AMBIENT_APP_KEY)
+                when (val result = repo.fetchCurrentWeather(config.apiKey, config.stationMac)) {
+                    WeatherFetchResult.MissingCredentials -> ComplicationFormatters.setupRequired()
+                    is WeatherFetchResult.Success -> {
+                        cache.save(result.snapshot)
+                        ComplicationFormatters.fromSnapshot(result.snapshot)
+                    }
+                    is WeatherFetchResult.Error -> {
+                        cached?.let { ComplicationFormatters.fromSnapshot(it.snapshot) }
+                            ?: ComplicationFormatters.unavailable()
+                    }
+                }
             }
         }
 

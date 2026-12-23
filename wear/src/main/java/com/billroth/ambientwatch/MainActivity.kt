@@ -26,8 +26,8 @@ import com.billroth.ambientwatch.ui.theme.AmbientWatchTheme
  */
 class MainActivity : ComponentActivity() {
 
-    // Delegate lazily retrieves/creates WeatherViewModel scoped to this Activity's ViewModelStore on first access.
-    private val viewModel: WeatherViewModel by viewModels()
+    // Delegate lazily retrieves/creates WeatherViewModel via its production factory scoped to this Activity's ViewModelStore.
+    private val viewModel: WeatherViewModel by viewModels { WeatherViewModel.factory(application) }
 
     /**
      * Initializes the Wear OS splash screen and attaches the Compose weather UI.

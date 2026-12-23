@@ -17,7 +17,6 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
-import java.util.concurrent.TimeUnit
 
 /**
  * Result sealed hierarchy returned by [AmbientWeatherRepository.fetchStations].
@@ -206,14 +205,10 @@ class AmbientWeatherRepository(
         private const val DEFAULT_BASE_URL = "https://api.ambientweather.net"
 
         /**
-         * Builds the default [OkHttpClient] with watch-friendly timeouts.
+         * Returns the process-wide shared [OkHttpClient] tuned for low-power Wear OS radios.
          *
-         * @return Configured [OkHttpClient].
+         * @return Shared [OkHttpClient] instance from [AmbientHttpClient.shared].
          */
-        fun defaultHttpClient(): OkHttpClient = OkHttpClient.Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(15, TimeUnit.SECONDS)
-            .callTimeout(20, TimeUnit.SECONDS)
-            .build()
+        fun defaultHttpClient(): OkHttpClient = AmbientHttpClient.shared
     }
 }
