@@ -68,8 +68,12 @@ class TileFormattersTest {
      */
     @Test
     fun fromFetchResult_errorShowsErrorState() {
-        val model = TileFormatters.fromFetchResult(WeatherFetchResult.Error("Network offline"))
+        val model = TileFormatters.fromFetchResult(
+            result = WeatherFetchResult.Error("Network offline"),
+            appName = "MyStation Watch"
+        )
 
+        assertEquals("MyStation Watch", model.headerLabel)
         assertEquals("--°F", model.heroText)
         assertEquals(TileFormatters.COLOR_ERROR, model.heroColorArgb)
         assertEquals("Network offline", model.secondarySummary)

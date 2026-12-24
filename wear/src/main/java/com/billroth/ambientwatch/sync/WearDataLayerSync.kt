@@ -13,6 +13,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.wear.remote.interactions.RemoteActivityHelper
+import com.billroth.ambientwatch.common.AppBranding
 import com.billroth.ambientwatch.common.DataLayerConstants
 import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.DataMapItem
@@ -141,15 +142,15 @@ object WearDataLayerSync {
                     PhoneCompanionStatus.PHONE_APP_NOT_INSTALLED ->
                         "Opened Play Store on your phone — install & add your API key."
                     PhoneCompanionStatus.NO_PHONE_CONNECTED ->
-                        "Install Ambient Weather Watch from Google Play on your Android phone."
+                        "Install ${AppBranding.DISPLAY_NAME} from Google Play on your Android phone."
                 }
                 status to message
             } catch (_: Exception) {
                 val fallback = when (status) {
                     PhoneCompanionStatus.PHONE_APP_INSTALLED ->
-                        "Open Ambient Weather Watch on your phone to add your API key."
+                        "Open ${AppBranding.DISPLAY_NAME} on your phone to add your API key."
                     else ->
-                        "Install Ambient Weather Watch from Google Play on your phone."
+                        "Install ${AppBranding.DISPLAY_NAME} from Google Play on your phone."
                 }
                 status to fallback
             }

@@ -47,7 +47,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.ExperimentalWearFoundationApi
-import androidx.wear.compose.foundation.lazy.AutoCenteringParams
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.foundation.rememberActiveFocusRequester
@@ -63,6 +62,7 @@ import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
 import androidx.wear.compose.material.Vignette
 import androidx.wear.compose.material.VignettePosition
+import androidx.wear.compose.material.scrollAway
 import com.billroth.ambientwatch.BuildConfig
 import com.billroth.ambientwatch.data.WeatherSnapshot
 import com.billroth.ambientwatch.data.formatRelativeTime
@@ -84,14 +84,40 @@ fun WeatherScreen(
     onRefresh: () -> Unit,
     onOpenPhoneSetup: () -> Unit
 ) {
-    val listState = rememberScalingLazyListState()
+    val dashboardListState = rememberScalingLazyListState(
+        initialCenterItemIndex = 0,
+        initialCenterItemScrollOffset = 0
+    )
+    val setupListState = rememberScalingLazyListState(
+        initialCenterItemIndex = 0,
+        initialCenterItemScrollOffset = 0
+    )
+    val errorListState = rememberScalingLazyListState(
+        initialCenterItemIndex = 0,
+        initialCenterItemScrollOffset = 0
+    )
+    val activeListState = when (uiState) {
+        is WeatherUiState.Content -> dashboardListState
+        is WeatherUiState.SetupRequired -> setupListState
+        is WeatherUiState.Error -> errorListState
+        WeatherUiState.Loading -> null
+    }
 
     Scaffold(
-        timeText = { TimeText() },
+        timeText = {
+            // Scroll TimeText away as the user scrolls so it never overlaps watch content.
+            TimeText(
+                modifier = if (activeListState != null) {
+                    Modifier.scrollAway(scrollState = activeListState)
+                } else {
+                    Modifier
+                }
+            )
+        },
         vignette = { Vignette(vignettePosition = VignettePosition.TopAndBottom) },
         positionIndicator = {
-            if (uiState is WeatherUiState.Content) {
-                PositionIndicator(scalingLazyListState = listState)
+            if (activeListState != null) {
+                PositionIndicator(scalingLazyListState = activeListState)
             }
         }
     ) {
@@ -107,15 +133,20 @@ fun WeatherScreen(
                         phoneStatus = uiState.phoneStatus,
                         feedbackMessage = uiState.statusMessage
                     ),
+                    listState = setupListState,
                     onOpenPhoneSetup = onOpenPhoneSetup,
                     onRetry = onRefresh
                 )
-                is WeatherUiState.Error -> ErrorView(message = uiState.message, onRetry = onRefresh)
+                is WeatherUiState.Error -> ErrorView(
+                    message = uiState.message,
+                    listState = errorListState,
+                    onRetry = onRefresh
+                )
                 is WeatherUiState.Content -> WeatherDashboard(
                     snapshot = uiState.snapshot,
                     isRefreshing = uiState.isRefreshing,
                     bannerError = uiState.bannerError,
-                    listState = listState,
+                    listState = dashboardListState,
                     onRefresh = onRefresh
                 )
             }
@@ -153,116 +184,192 @@ private fun LoadingView() {
  * Watch-first onboarding and setup reminder screen tailored to whether the phone companion is
  * already installed on the paired Android phone.
  *
+ * Uses [ScalingLazyColumn] with rotary scrolling so both action chips remain reachable without
+ * edge clipping on compact 192dp round watches and under larger accessibility font scales.
+ *
  * @param prompt Formatted [SetupPromptModel] with title, guidance, and chip labels.
+ * @param listState Scroll state shared with the scaffold's [PositionIndicator] and [TimeText].
  * @param onOpenPhoneSetup Callback to open the `:mobile` setup screen or Play Store on the phone.
  * @param onRetry Callback to re-check companion installation and synced configuration.
  */
+@OptIn(ExperimentalWearFoundationApi::class)
 @Composable
 private fun SetupRequiredView(
     prompt: SetupPromptModel,
+    listState: androidx.wear.compose.foundation.lazy.ScalingLazyListState,
     onOpenPhoneSetup: () -> Unit,
     onRetry: () -> Unit
 ) {
-    Column(
+    val isSmallRound = LocalConfiguration.current.screenWidthDp < 210
+    val focusRequester = rememberActiveFocusRequester()
+
+    ScalingLazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 20.dp),
+            .rotaryScrollable(
+                behavior = RotaryScrollableDefaults.behavior(scrollableState = listState),
+                focusRequester = focusRequester
+            ),
+        state = listState,
+        contentPadding = PaddingValues(
+            top = if (isSmallRound) 26.dp else 30.dp,
+            bottom = 32.dp,
+            start = if (isSmallRound) 10.dp else 14.dp,
+            end = if (isSmallRound) 10.dp else 14.dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        autoCentering = null
     ) {
-        Text(
-            text = prompt.title,
-            color = AmbientColors.WarmAccent,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = prompt.message,
-            color = AmbientColors.TextSecondary,
-            fontSize = 11.sp,
-            textAlign = TextAlign.Center,
-            lineHeight = 14.sp,
-            maxLines = 4,
-            overflow = TextOverflow.Ellipsis
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Chip(
-            onClick = onOpenPhoneSetup,
-            label = { Text(text = prompt.primaryActionLabel, fontSize = 11.sp, maxLines = 1) },
-            icon = {
-                Icon(
-                    imageVector = Icons.Rounded.PhoneAndroid,
-                    contentDescription = prompt.primaryActionLabel,
-                    modifier = Modifier.size(16.dp)
-                )
-            },
-            colors = ChipDefaults.primaryChipColors()
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Chip(
-            onClick = onRetry,
-            label = { Text(text = prompt.secondaryActionLabel, fontSize = 11.sp, maxLines = 1) },
-            icon = {
-                Icon(
-                    imageVector = Icons.Rounded.Refresh,
-                    contentDescription = prompt.secondaryActionLabel,
-                    modifier = Modifier.size(15.dp)
-                )
-            },
-            colors = ChipDefaults.secondaryChipColors()
-        )
+        item {
+            Text(
+                text = prompt.title,
+                color = AmbientColors.WarmAccent,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        item {
+            Text(
+                text = prompt.message,
+                color = AmbientColors.TextSecondary,
+                fontSize = 11.sp,
+                textAlign = TextAlign.Center,
+                lineHeight = 14.sp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp)
+            )
+        }
+        item {
+            Chip(
+                onClick = onOpenPhoneSetup,
+                modifier = Modifier.fillMaxWidth(0.92f),
+                label = {
+                    Text(
+                        text = prompt.primaryActionLabel,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                icon = {
+                    Icon(
+                        imageVector = Icons.Rounded.PhoneAndroid,
+                        contentDescription = prompt.primaryActionLabel,
+                        modifier = Modifier.size(16.dp)
+                    )
+                },
+                colors = ChipDefaults.primaryChipColors()
+            )
+        }
+        item {
+            Chip(
+                onClick = onRetry,
+                modifier = Modifier.fillMaxWidth(0.92f),
+                label = {
+                    Text(
+                        text = prompt.secondaryActionLabel,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                icon = {
+                    Icon(
+                        imageVector = Icons.Rounded.Refresh,
+                        contentDescription = prompt.secondaryActionLabel,
+                        modifier = Modifier.size(15.dp)
+                    )
+                },
+                colors = ChipDefaults.secondaryChipColors()
+            )
+        }
     }
 }
 
 /**
- * Full-screen error state displayed when the initial API call fails.
+ * Scrollable full-screen error state displayed when the initial API call fails.
+ *
+ * Uses [ScalingLazyColumn] with rotary scrolling so long error messages and the Retry chip
+ * never clip on compact round watches or under large accessibility font scales.
  *
  * @param message Human-readable error message.
+ * @param listState Scroll state shared with the scaffold's [PositionIndicator] and [TimeText].
  * @param onRetry Callback invoked when the user taps Retry.
  */
+@OptIn(ExperimentalWearFoundationApi::class)
 @Composable
 private fun ErrorView(
     message: String,
+    listState: androidx.wear.compose.foundation.lazy.ScalingLazyListState,
     onRetry: () -> Unit
 ) {
-    Column(
+    val isSmallRound = LocalConfiguration.current.screenWidthDp < 210
+    val focusRequester = rememberActiveFocusRequester()
+
+    ScalingLazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 18.dp, vertical = 24.dp),
+            .rotaryScrollable(
+                behavior = RotaryScrollableDefaults.behavior(scrollableState = listState),
+                focusRequester = focusRequester
+            ),
+        state = listState,
+        contentPadding = PaddingValues(
+            top = if (isSmallRound) 28.dp else 32.dp,
+            bottom = 32.dp,
+            start = if (isSmallRound) 12.dp else 16.dp,
+            end = if (isSmallRound) 12.dp else 16.dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        autoCentering = null
     ) {
-        Text(
-            text = "Connection Error",
-            color = AmbientColors.ErrorAccent,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = message,
-            color = AmbientColors.TextSecondary,
-            fontSize = 11.sp,
-            textAlign = TextAlign.Center,
-            maxLines = 4,
-            overflow = TextOverflow.Ellipsis
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        Chip(
-            onClick = onRetry,
-            label = { Text(text = "Retry", fontSize = 12.sp) },
-            icon = {
-                Icon(
-                    imageVector = Icons.Rounded.Refresh,
-                    contentDescription = "Retry",
-                    modifier = Modifier.size(16.dp)
-                )
-            },
-            colors = ChipDefaults.primaryChipColors()
-        )
+        item {
+            Text(
+                text = "Connection Error",
+                color = AmbientColors.ErrorAccent,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        item {
+            Text(
+                text = message,
+                color = AmbientColors.TextSecondary,
+                fontSize = 11.sp,
+                textAlign = TextAlign.Center,
+                lineHeight = 14.sp,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        item {
+            Chip(
+                onClick = onRetry,
+                modifier = Modifier.fillMaxWidth(0.88f),
+                label = {
+                    Text(
+                        text = "Retry",
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                icon = {
+                    Icon(
+                        imageVector = Icons.Rounded.Refresh,
+                        contentDescription = "Retry",
+                        modifier = Modifier.size(16.dp)
+                    )
+                },
+                colors = ChipDefaults.primaryChipColors()
+            )
+        }
     }
 }
 
@@ -306,7 +413,7 @@ private fun WeatherDashboard(
             end = horizontalPadding
         ),
         verticalArrangement = Arrangement.spacedBy(if (isSmallRound) 6.dp else 8.dp),
-        autoCentering = AutoCenteringParams(itemIndex = 0)
+        autoCentering = null
     ) {
         item {
             HeroHeader(

@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Ambient Weather</string>
-    <string name="complication_label">Ambient Weather</string>
-    <string name="tile_label">Ambient Weather</string>
+    <!-- app_name, complication_label, and tile_label are generated via resValue from gradle.properties (app.shortName) -->
     <string name="tile_description">Current outdoor temperature, humidity, wind, and rain from your Ambient Weather station.</string>
 </resources>

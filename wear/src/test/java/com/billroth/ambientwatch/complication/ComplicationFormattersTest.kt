@@ -71,14 +71,18 @@ class ComplicationFormattersTest {
      */
     @Test
     fun setupRequiredAndUnavailable_returnClearPrompts() {
-        val setup = ComplicationFormatters.setupRequired()
+        val setup = ComplicationFormatters.setupRequired(appName = "MyStation Watch")
         assertEquals("Setup", setup.shortText)
         assertEquals("Key", setup.shortTitle)
+        assertEquals("MyStation Watch", setup.longTitle)
+        assertTrue(setup.contentDescription.contains("MyStation Watch"))
         assertTrue(setup.longText.contains("API key"))
 
-        val unavailable = ComplicationFormatters.unavailable()
+        val unavailable = ComplicationFormatters.unavailable(appName = "MyStation Watch")
         assertEquals("--°", unavailable.shortText)
         assertNull(unavailable.shortTitle)
+        assertEquals("MyStation Watch", unavailable.longTitle)
+        assertTrue(unavailable.contentDescription.contains("MyStation Watch"))
         assertTrue(unavailable.longText.contains("refresh", ignoreCase = true))
     }
 

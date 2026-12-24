@@ -70,4 +70,17 @@ class SetupPromptFormatterTest {
         assertEquals("Opened Play Store on your phone.", model.message)
         assertEquals("Install on Phone", model.primaryActionLabel)
     }
+
+    /**
+     * Verifies custom parameterized app names are interpolated into the onboarding prompts.
+     */
+    @Test
+    fun format_usesParameterizedAppName() {
+        val model = SetupPromptFormatter.format(
+            phoneStatus = PhoneCompanionStatus.PHONE_APP_INSTALLED,
+            appName = "MyStation Watch"
+        )
+
+        assertTrue(model.message.contains("MyStation Watch"))
+    }
 }

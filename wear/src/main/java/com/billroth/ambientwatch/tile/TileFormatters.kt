@@ -9,6 +9,7 @@
 
 package com.billroth.ambientwatch.tile
 
+import com.billroth.ambientwatch.common.AppBranding
 import com.billroth.ambientwatch.data.WeatherFetchResult
 import com.billroth.ambientwatch.data.WeatherSnapshot
 import com.billroth.ambientwatch.data.formatRelativeTime
@@ -49,16 +50,18 @@ object TileFormatters {
      *
      * @param result Result returned by `AmbientWeatherRepository.fetchCurrentWeather`.
      * @param nowMillis Current epoch timestamp in milliseconds for relative time formatting.
+     * @param appName Parameterized app short name for fallback headers. Defaults to [AppBranding.SHORT_NAME].
      * @return Populated [TileDisplayModel].
      */
     fun fromFetchResult(
         result: WeatherFetchResult,
-        nowMillis: Long = System.currentTimeMillis()
+        nowMillis: Long = System.currentTimeMillis(),
+        appName: String = AppBranding.SHORT_NAME
     ): TileDisplayModel = when (result) {
-        WeatherFetchResult.MissingCredentials -> setupRequired()
+        WeatherFetchResult.MissingCredentials -> setupRequired(appName)
         is WeatherFetchResult.Success -> fromSnapshot(result.snapshot, nowMillis)
         is WeatherFetchResult.Error -> TileDisplayModel(
-            headerLabel = "Ambient Weather",
+            headerLabel = appName,
             heroText = "--°F",
             heroColorArgb = COLOR_ERROR,
             primarySummary = "Unable to refresh",
@@ -109,10 +112,11 @@ object TileFormatters {
     /**
      * Returns the setup reminder tile shown when no Ambient Weather API key has been synced yet.
      *
+     * @param appName Parameterized app short name for the tile header. Defaults to [AppBranding.SHORT_NAME].
      * @return [TileDisplayModel] prompting the user to add their API key in the phone app.
      */
-    fun setupRequired(): TileDisplayModel = TileDisplayModel(
-        headerLabel = "Ambient Weather",
+    fun setupRequired(appName: String = AppBranding.SHORT_NAME): TileDisplayModel = TileDisplayModel(
+        headerLabel = appName,
         heroText = "Setup",
         heroColorArgb = COLOR_WARM,
         primarySummary = "Add API key on phone",

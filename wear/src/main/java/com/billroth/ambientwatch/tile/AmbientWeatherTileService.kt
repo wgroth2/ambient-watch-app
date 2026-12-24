@@ -161,6 +161,7 @@ class AmbientWeatherTileService : TileService() {
                     .setTypography(Typography.TYPOGRAPHY_DISPLAY2)
                     .setColor(argb(model.heroColorArgb))
                     .setMaxLines(1)
+                    .setOverflow(LayoutElementBuilders.TEXT_OVERFLOW_ELLIPSIZE)
                     .build()
             )
             .addContent(
@@ -173,6 +174,7 @@ class AmbientWeatherTileService : TileService() {
                     .setTypography(Typography.TYPOGRAPHY_BODY2)
                     .setColor(argb(COLOR_TEXT_PRIMARY))
                     .setMaxLines(1)
+                    .setOverflow(LayoutElementBuilders.TEXT_OVERFLOW_ELLIPSIZE)
                     .build()
             )
             .addContent(
@@ -185,6 +187,7 @@ class AmbientWeatherTileService : TileService() {
                     .setTypography(Typography.TYPOGRAPHY_CAPTION2)
                     .setColor(argb(COLOR_TEXT_SECONDARY))
                     .setMaxLines(1)
+                    .setOverflow(LayoutElementBuilders.TEXT_OVERFLOW_ELLIPSIZE)
                     .build()
             )
             .build()
@@ -196,6 +199,7 @@ class AmbientWeatherTileService : TileService() {
                     .setTypography(Typography.TYPOGRAPHY_CAPTION1)
                     .setColor(argb(COLOR_TEXT_SECONDARY))
                     .setMaxLines(1)
+                    .setOverflow(LayoutElementBuilders.TEXT_OVERFLOW_ELLIPSIZE)
                     .build()
             )
             .setContent(contentColumn)

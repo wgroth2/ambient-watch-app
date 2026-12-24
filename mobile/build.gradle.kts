@@ -77,6 +77,11 @@ val hasReleaseSigning = releaseStoreFile.isNotEmpty() &&
     releaseKeyPassword.isNotEmpty() &&
     file(releaseStoreFile).exists()
 
+val appDisplayName = (findProperty("app.displayName") as String?)?.trim()?.takeIf { it.isNotEmpty() }
+    ?: "Station Watch for Ambient Weather"
+val appShortName = (findProperty("app.shortName") as String?)?.trim()?.takeIf { it.isNotEmpty() }
+    ?: "Station Watch"
+
 android {
     namespace = "com.billroth.ambientwatch.mobile"
     compileSdk = 36
@@ -91,6 +96,8 @@ android {
             ?: (findProperty("versionCode") as String?)?.toIntOrNull()?.let { 10000 + it }
             ?: 10003
         versionName = (findProperty("versionName") as String?)?.takeIf { it.isNotBlank() } ?: "1.2.0"
+
+        resValue("string", "app_name", appDisplayName)
 
         buildConfigField(
             "String",
@@ -120,6 +127,10 @@ android {
 
     buildTypes {
         debug {
+            // Match :wear's .debug suffix so debug builds coexist with release without wiping saved API keys
+            // and Wearable Data Layer sync still pairs debug phone <-> debug watch.
+            applicationIdSuffix = ".debug"
+            resValue("string", "app_name", "$appShortName (Debug)")
             isDebuggable = true
             isMinifyEnabled = false
         }
@@ -144,6 +155,7 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        resValues = true
     }
 
     packaging {

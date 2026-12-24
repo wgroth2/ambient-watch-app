@@ -10,8 +10,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ambient Weather Watch — Free &amp; Open-Source Wear OS App</title>
-  <meta name="description" content="A clean, Ambient-first, zero-bloat, free &amp; open-source Wear OS watch app, Tile, and Watch Face Complication for personal Ambient Weather stations." />
+  <title>Station Watch for Ambient Weather — Free &amp; Open-Source Wear OS App</title>
+  <meta name="description" content="Unofficial companion app for Ambient Weather stations. A clean, zero-bloat, free &amp; open-source Wear OS watch app, Tile, and Watch Face Complication." />
 
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-2KS4X0NJMN"></script>
@@ -23,6 +23,25 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-2KS4X0NJMN');
+
+    // Single source of truth for the app name displayed on this page.
+    const APP_DISPLAY_NAME = 'Station Watch for Ambient Weather';
+    const APP_SHORT_NAME = 'Station Watch';
+
+    /**
+     * Applies parameterized app display names across the page title and tagged elements.
+     */
+    function applyAppBranding() {
+      document.title = APP_DISPLAY_NAME + ' — Free & Open-Source Wear OS App';
+      document.querySelectorAll('[data-app-name]').forEach(function (el) {
+        el.textContent = APP_DISPLAY_NAME;
+      });
+      document.querySelectorAll('[data-app-short-name]').forEach(function (el) {
+        el.textContent = APP_SHORT_NAME;
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', applyAppBranding);
 
     /**
      * Records a named GA4 click event for download and outbound documentation links.
@@ -263,11 +282,11 @@
   <main class="container">
     <header class="hero">
       <div class="badge">Free &amp; Open Source • BSD 3-Clause</div>
-      <h1>Ambient Weather Watch</h1>
+      <h1 data-app-name>Station Watch for Ambient Weather</h1>
       <p class="subtitle">
-        A clean, Ambient-first, zero-bloat Wear OS watch app, Tile, and Watch Face Complication
-        that puts your personal <strong>Ambient Weather</strong> station's real sensor data right on your wrist—no ads,
-        no in-app telemetry, no subscriptions, and no middleman servers.
+        Unofficial companion app for Ambient Weather stations. A clean, zero-bloat Wear OS watch app, Tile,
+        and Watch Face Complication that puts your personal <strong>Ambient Weather</strong> station's real sensor data
+        right on your wrist—no ads, no in-app telemetry, no subscriptions, and no middleman servers.
       </p>
       <div class="cta-row">
         <a
@@ -346,7 +365,7 @@
         <div class="step">
           <p class="step-title">2. Install the Phone Companion &amp; Add Your API Key</p>
           <p>
-            Install the <code>-phone.apk</code> on your phone, open <strong>Ambient Weather Watch</strong>,
+            Install the <code>-phone.apk</code> on your phone, open <strong data-app-name>Station Watch for Ambient Weather</strong>,
             tap <strong>Get Key</strong> to copy your personal API key from
             <a
               href="https://ambientweather.net/account"
@@ -373,8 +392,8 @@ adb install -r ambient-watch-app-v1.2.0-wear.apk</code></pre>
         <div class="step">
           <p class="step-title">4. Add the Tile &amp; Complication</p>
           <p>
-            <strong>Tile:</strong> Swipe right from your watch face → long-press → <strong>+</strong> → <strong>Ambient Weather</strong>.<br />
-            <strong>Complication:</strong> Long-press your watch face → <strong>Customize</strong> → pick any short, long, or gauge slot → <strong>Ambient Weather</strong>.
+            <strong>Tile:</strong> Swipe right from your watch face → long-press → <strong>+</strong> → <strong data-app-short-name>Station Watch</strong>.<br />
+            <strong>Complication:</strong> Long-press your watch face → <strong>Customize</strong> → pick any short, long, or gauge slot → <strong data-app-short-name>Station Watch</strong>.
           </p>
         </div>
       </div>
@@ -385,6 +404,7 @@ adb install -r ambient-watch-app-v1.2.0-wear.apk</code></pre>
         <a href="https://github.com/wgroth2/ambient-watch-app" onclick="trackLink('footer_github', this.href)">GitHub Repository</a>
         <a href="https://github.com/wgroth2/ambient-watch-app/releases" onclick="trackLink('footer_releases', this.href)">All Releases</a>
         <a href="https://github.com/wgroth2/ambient-watch-app/blob/main/INSTALL_GUIDE.md" onclick="trackLink('footer_install_guide', this.href)">Full Install Guide</a>
+        <a href="privacy.html" onclick="trackLink('footer_privacy_policy', this.href)">Privacy Policy</a>
         <a href="https://github.com/wgroth2/ambient-watch-app/issues" onclick="trackLink('footer_issues', this.href)">Report an Issue</a>
       </div>
       <p>

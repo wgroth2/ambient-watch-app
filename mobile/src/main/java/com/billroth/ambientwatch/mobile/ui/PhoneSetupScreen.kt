@@ -54,12 +54,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.billroth.ambientwatch.common.DataLayerConstants
 import com.billroth.ambientwatch.data.StationSummary
 import com.billroth.ambientwatch.mobile.BuildConfig
+import com.billroth.ambientwatch.mobile.R
 import com.billroth.ambientwatch.mobile.util.AppLinks
 import com.billroth.ambientwatch.mobile.util.BuildInfo
 import java.util.Locale
@@ -100,7 +103,13 @@ fun PhoneSetupScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Ambient Weather Watch") },
+                title = {
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
                 actions = {
                     IconButton(onClick = { showInstallGuide = true }) {
                         Icon(
@@ -127,7 +136,7 @@ fun PhoneSetupScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
-                text = "Configure your Ambient Weather station once here—your Wear OS watch will automatically pull live weather.",
+                text = "Unofficial companion app for Ambient Weather stations. Configure your station once here—your Wear OS watch will automatically pull live weather.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -377,6 +386,19 @@ fun PhoneSetupScreen(
                         OutlinedButton(
                             onClick = {
                                 context.startActivity(
+                                    Intent(
+                                        Intent.ACTION_VIEW,
+                                        Uri.parse(AppLinks.documentationUrl(content = "help_card"))
+                                    )
+                                )
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Docs")
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                context.startActivity(
                                     Intent(Intent.ACTION_VIEW, Uri.parse(AppLinks.RELEASES_URL))
                                 )
                             },
@@ -394,6 +416,16 @@ fun PhoneSetupScreen(
                         ) {
                             Text("GitHub")
                         }
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse(AppLinks.PRIVACY_POLICY_URL))
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Privacy Policy")
                     }
                 }
             }

@@ -1,13 +1,13 @@
-# Ambient Weather Watch App (Wear OS + Phone Companion)
+# Station Watch for Ambient Weather (Wear OS + Phone Companion)
 
-**Goal:** A clean, **Ambient-first**, **zero-bloat**, **free & open-source** (BSD 3-Clause) Wear OS watch app that puts your personal [Ambient Weather](https://ambientweather.net/) station's real sensor data right on your wrist—no ads, no telemetry, no subscriptions, and no middleman servers.
+**Goal:** Unofficial companion app for Ambient Weather stations—a clean, **zero-bloat**, **free & open-source** (BSD 3-Clause) Wear OS watch app that puts your personal [Ambient Weather](https://ambientweather.net/) station's real sensor data right on your wrist—no ads, no telemetry, no subscriptions, and no middleman servers.
 
 Built in Kotlin and Jetpack Compose for **Wear OS 3.0+ round watches (API 30+)**—including **Google Pixel Watch (1/2/3+)**, **Samsung Galaxy Watch (4/5/6/7/8/Ultra)**, and **OnePlus Watch (2/3)**—paired with any Android 8.0+ phone using the **Official Ambient Weather REST API v1**.
 
 ## Consumer Setup Flow
 
 1. **Install on Phone & Watch** (from Google Play's single listing or sideloaded APKs).
-2. **Add API Key on Phone:** Open **Ambient Weather Watch** on your phone, paste your personal Ambient Weather **API Key**, and tap **Find Stations**. Your station(s) are discovered automatically by **Station Name** (auto-selected if you have one; pick from a list if you have multiple).
+2. **Add API Key on Phone:** Open **Station Watch for Ambient Weather** on your phone, paste your personal Ambient Weather **API Key**, and tap **Find Stations**. Your station(s) are discovered automatically by **Station Name** (auto-selected if you have one; pick from a list if you have multiple).
 3. **Sync & Open on Watch:** Tap **Sync to Watch** (persistent via Google Play Services' Wearable `DataClient`, so it works even if you install the watch app *after* entering your key!). Open the watch app to view live weather.
 4. **Watch-First Play Store Discovery:** If a user discovers and installs the app on their watch *first* (without the phone app), the watch detects the missing phone companion via `CapabilityClient` and shows an **"Install on Phone"** button that opens this app's Google Play Store listing directly on their paired phone. Once installed, it switches to **"Open on Phone"** and syncs automatically.
 
@@ -103,7 +103,7 @@ ambient-watch-app/
 └── README.md
 ```
 
-See [INSTALL_GUIDE.md](INSTALL_GUIDE.md) for end-user sideloading instructions (also accessible inside the phone companion app under **Documentation & Help**) and [architecture.md](architecture.md) for a detailed breakdown of the 3-module architecture and design decisions.
+See [INSTALL_GUIDE.md](INSTALL_GUIDE.md) for end-user sideloading instructions (also accessible inside the phone companion app under **Documentation & Help**), [docs/privacy.html](docs/privacy.html) ([live Privacy Policy](https://wgroth2.github.io/ambient-watch-app/privacy.html)), and [architecture.md](architecture.md) for a detailed breakdown of the 3-module architecture and design decisions.
 
 ## License
 

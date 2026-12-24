@@ -9,6 +9,7 @@
 
 package com.billroth.ambientwatch.complication
 
+import com.billroth.ambientwatch.common.AppBranding
 import com.billroth.ambientwatch.data.WeatherSnapshot
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -84,28 +85,30 @@ object ComplicationFormatters {
     /**
      * Formats the reminder complication shown when no Ambient Weather API key has been synced yet.
      *
+     * @param appName Parameterized app short name. Defaults to [AppBranding.SHORT_NAME].
      * @return [ComplicationDisplayData] prompting the user to add their API key on the phone.
      */
-    fun setupRequired(): ComplicationDisplayData = ComplicationDisplayData(
+    fun setupRequired(appName: String = AppBranding.SHORT_NAME): ComplicationDisplayData = ComplicationDisplayData(
         shortText = "Setup",
         shortTitle = "Key",
         longText = "Add API key in phone app",
-        longTitle = "Ambient Weather",
+        longTitle = appName,
         rangedValue = MIN_TEMP_F,
-        contentDescription = "Ambient Weather setup required. Open the phone app to add your API key."
+        contentDescription = "$appName setup required. Open the phone app to add your API key."
     )
 
     /**
      * Formats a fallback complication when the station cannot be reached.
      *
+     * @param appName Parameterized app short name. Defaults to [AppBranding.SHORT_NAME].
      * @return [ComplicationDisplayData] indicating temporarily unavailable weather data.
      */
-    fun unavailable(): ComplicationDisplayData = ComplicationDisplayData(
+    fun unavailable(appName: String = AppBranding.SHORT_NAME): ComplicationDisplayData = ComplicationDisplayData(
         shortText = "--°",
         shortTitle = null,
         longText = "Tap to refresh weather",
-        longTitle = "Ambient Weather",
+        longTitle = appName,
         rangedValue = MIN_TEMP_F,
-        contentDescription = "Ambient Weather data temporarily unavailable. Tap to open app."
+        contentDescription = "$appName data temporarily unavailable. Tap to open app."
     )
 }

@@ -85,7 +85,15 @@ fun InstallGuideDialog(onDismiss: () -> Unit) {
                     TextButton(
                         onClick = {
                             context.startActivity(
-                                Intent(Intent.ACTION_VIEW, Uri.parse(AppLinks.INSTALL_GUIDE_URL))
+                                Intent(
+                                    Intent.ACTION_VIEW,
+                                    Uri.parse(
+                                        AppLinks.documentationUrl(
+                                            content = "install_guide_dialog",
+                                            fragment = "install"
+                                        )
+                                    )
+                                )
                             )
                         }
                     ) {
