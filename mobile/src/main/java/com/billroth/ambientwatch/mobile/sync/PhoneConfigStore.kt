@@ -15,6 +15,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.billroth.ambientwatch.common.UnitSystem
 import com.billroth.ambientwatch.mobile.BuildConfig
 import kotlinx.coroutines.flow.first
 
@@ -29,11 +30,13 @@ private val Context.phoneConfigDataStore: DataStore<Preferences> by preferencesD
  * @property apiKey End user's Ambient Weather API key.
  * @property stationMac Selected station MAC address.
  * @property stationName Selected station display name.
+ * @property unitSystem Selected display unit system (`IMPERIAL` or `METRIC`).
  */
 data class SavedPhoneConfig(
     val apiKey: String = "",
     val stationMac: String = "",
-    val stationName: String = ""
+    val stationName: String = "",
+    val unitSystem: UnitSystem = UnitSystem.IMPERIAL
 )
 
 /**
@@ -54,22 +57,30 @@ class PhoneConfigStore(private val context: Context) {
         return SavedPhoneConfig(
             apiKey = storedKey.ifEmpty { BuildConfig.AMBIENT_API_KEY.trim() },
             stationMac = prefs[KEY_STATION_MAC].orEmpty().trim(),
-            stationName = prefs[KEY_STATION_NAME].orEmpty().trim()
+            stationName = prefs[KEY_STATION_NAME].orEmpty().trim(),
+            unitSystem = UnitSystem.fromStorageKey(prefs[KEY_UNIT_SYSTEM])
         )
     }
 
     /**
-     * Saves the user's API key and selected station locally on the phone.
+     * Saves the user's API key, selected station, and display unit system locally on the phone.
      *
      * @param apiKey Ambient Weather API key.
      * @param stationMac Selected station MAC address.
      * @param stationName Selected station display name.
+     * @param unitSystem Selected [UnitSystem].
      */
-    suspend fun save(apiKey: String, stationMac: String, stationName: String) {
+    suspend fun save(
+        apiKey: String,
+        stationMac: String,
+        stationName: String,
+        unitSystem: UnitSystem = UnitSystem.IMPERIAL
+    ) {
         context.phoneConfigDataStore.edit { prefs ->
             prefs[KEY_API_KEY] = apiKey.trim()
             prefs[KEY_STATION_MAC] = stationMac.trim()
             prefs[KEY_STATION_NAME] = stationName.trim()
+            prefs[KEY_UNIT_SYSTEM] = unitSystem.storageKey
         }
     }
 
@@ -77,5 +88,6 @@ class PhoneConfigStore(private val context: Context) {
         private val KEY_API_KEY = stringPreferencesKey("api_key")
         private val KEY_STATION_MAC = stringPreferencesKey("station_mac")
         private val KEY_STATION_NAME = stringPreferencesKey("station_name")
+        private val KEY_UNIT_SYSTEM = stringPreferencesKey("unit_system")
     }
 }

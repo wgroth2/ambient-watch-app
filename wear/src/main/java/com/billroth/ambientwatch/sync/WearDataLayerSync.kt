@@ -15,6 +15,7 @@ import android.net.Uri
 import androidx.wear.remote.interactions.RemoteActivityHelper
 import com.billroth.ambientwatch.common.AppBranding
 import com.billroth.ambientwatch.common.DataLayerConstants
+import com.billroth.ambientwatch.common.UnitSystem
 import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.Wearable
@@ -97,9 +98,12 @@ object WearDataLayerSync {
                 val apiKey = dataMap.getString(DataLayerConstants.KEY_API_KEY).orEmpty().trim()
                 val stationMac = dataMap.getString(DataLayerConstants.KEY_STATION_MAC).orEmpty().trim()
                 val stationName = dataMap.getString(DataLayerConstants.KEY_STATION_NAME).orEmpty().trim()
+                val unitSystem = UnitSystem.fromStorageKey(
+                    dataMap.getString(DataLayerConstants.KEY_UNIT_SYSTEM)
+                )
 
                 if (apiKey.isNotEmpty()) {
-                    configStore.saveConfig(apiKey, stationMac, stationName)
+                    configStore.saveConfig(apiKey, stationMac, stationName, unitSystem)
                     // Labeled return exits withContext while still releasing the DataItemBuffer in finally.
                     return@withContext true
                 }

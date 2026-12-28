@@ -44,6 +44,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -60,6 +63,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.billroth.ambientwatch.common.DataLayerConstants
+import com.billroth.ambientwatch.common.UnitSystem
 import com.billroth.ambientwatch.data.StationSummary
 import com.billroth.ambientwatch.mobile.BuildConfig
 import com.billroth.ambientwatch.mobile.R
@@ -77,6 +81,7 @@ import java.util.Locale
  * @param onApiKeyChanged Callback when the API key text changes.
  * @param onVerifyClicked Callback to validate the API key and discover stations.
  * @param onStationSelected Callback when the user picks a station from the list.
+ * @param onUnitSystemSelected Callback when the user switches between Imperial (°F) and Metric (°C).
  * @param onSyncClicked Callback to sync the configuration to paired Wear OS watches.
  * @param onInstallWatchClicked Callback to open Google Play on the paired watch.
  * @param onRefreshWatchStatus Callback to re-check paired watch status.
@@ -88,6 +93,7 @@ fun PhoneSetupScreen(
     onApiKeyChanged: (String) -> Unit,
     onVerifyClicked: () -> Unit,
     onStationSelected: (StationSummary) -> Unit,
+    onUnitSystemSelected: (UnitSystem) -> Unit,
     onSyncClicked: () -> Unit,
     onInstallWatchClicked: () -> Unit,
     onRefreshWatchStatus: () -> Unit
@@ -231,8 +237,46 @@ fun PhoneSetupScreen(
                                 StationRow(
                                     station = station,
                                     selected = isSelected,
+                                    unitSystem = uiState.unitSystem,
                                     onClick = { onStationSelected(station) }
                                 )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Display Units (°F Imperial vs °C Metric)
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "Display Units",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "Choose Imperial (°F, mph, in, inHg) or Metric (°C, km/h, mm, hPa) for your watch dashboard, Tile, and Complications.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                        val options = listOf(
+                            UnitSystem.IMPERIAL to "°F  Imperial",
+                            UnitSystem.METRIC to "°C  Metric"
+                        )
+                        options.forEachIndexed { index, (unit, label) ->
+                            SegmentedButton(
+                                selected = uiState.unitSystem == unit,
+                                onClick = { onUnitSystemSelected(unit) },
+                                shape = SegmentedButtonDefaults.itemShape(
+                                    index = index,
+                                    count = options.size
+                                )
+                            ) {
+                                Text(label)
                             }
                         }
                     }
@@ -456,6 +500,7 @@ fun PhoneSetupScreen(
 private fun StationRow(
     station: StationSummary,
     selected: Boolean,
+    unitSystem: UnitSystem,
     onClick: () -> Unit
 ) {
     Row(
@@ -475,7 +520,17 @@ private fun StationRow(
             )
             val subtitle = buildList {
                 station.location?.let { add(it) }
-                station.currentTempF?.let { add(String.format(Locale.US, "%.1f°F", it)) }
+                station.currentTempF?.let { tempF ->
+                    val formatted = when (unitSystem) {
+                        UnitSystem.IMPERIAL -> String.format(Locale.US, "%.1f°F", tempF)
+                        UnitSystem.METRIC -> String.format(
+                            Locale.US,
+                            "%.1f°C",
+                            UnitSystem.fahrenheitToCelsius(tempF)
+                        )
+                    }
+                    add(formatted)
+                }
             }.joinToString(" • ")
             if (subtitle.isNotEmpty()) {
                 Text(

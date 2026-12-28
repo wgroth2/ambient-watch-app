@@ -36,6 +36,16 @@ data class CachedWeatherSnapshot(
     val cachedAtMillis: Long
 ) {
     /**
+     * Returns `true` if this cached snapshot belongs to [requestedMac] (or if [requestedMac] is blank).
+     *
+     * @param requestedMac Optional station MAC address; blank matches any cached station.
+     * @return `true` when the station MAC matches.
+     */
+    fun matchesStation(requestedMac: String): Boolean =
+        requestedMac.isBlank() ||
+            snapshot.macAddress.equals(requestedMac.trim(), ignoreCase = true)
+
+    /**
      * Checks whether this cached snapshot is still within [freshWindowMs] of [nowMillis]
      * and matches [requestedMac] (when a specific station MAC is requested).
      *
@@ -49,16 +59,38 @@ data class CachedWeatherSnapshot(
         nowMillis: Long = System.currentTimeMillis(),
         freshWindowMs: Long = DEFAULT_FRESH_WINDOW_MS
     ): Boolean {
-        val macMatches = requestedMac.isBlank() ||
-            snapshot.macAddress.equals(requestedMac.trim(), ignoreCase = true)
         val age = nowMillis - cachedAtMillis
         // Reject negative age too so a backward system clock jump forces a fresh fetch instead of pinning stale data.
-        return macMatches && age in 0L until freshWindowMs
+        return matchesStation(requestedMac) && age in 0L until freshWindowMs
+    }
+
+    /**
+     * Checks whether this cached snapshot is safe to display as a stale offline fallback for
+     * [requestedMac] without showing readings from a different station or excessively old data.
+     *
+     * @param requestedMac Optional station MAC address; blank matches any cached station.
+     * @param nowMillis Current epoch timestamp in milliseconds.
+     * @param maxStaleMs Maximum age in milliseconds considered safe to show during an outage.
+     * @return `true` if the station matches and the reading is within `[0, maxStaleMs]`.
+     */
+    fun isUsableFallbackFor(
+        requestedMac: String,
+        nowMillis: Long = System.currentTimeMillis(),
+        maxStaleMs: Long = DEFAULT_MAX_STALE_MS
+    ): Boolean {
+        val age = nowMillis - cachedAtMillis
+        return matchesStation(requestedMac) && age in 0L..maxStaleMs
     }
 
     companion object {
         /** 2-minute cross-surface cache window shared across App, Tile, and Complication. */
         const val DEFAULT_FRESH_WINDOW_MS = 120_000L
+
+        /** Maximum stale age (24 hours) shown on the Watch Dashboard / Tile during an outage. */
+        const val DEFAULT_MAX_STALE_MS = 24L * 60L * 60L * 1000L
+
+        /** Maximum stale age (6 hours) shown on a Watch Face Complication before displaying `--°`. */
+        const val COMPLICATION_MAX_STALE_MS = 6L * 60L * 60L * 1000L
     }
 }
 

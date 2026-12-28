@@ -26,6 +26,9 @@ object DataLayerConstants {
     /** DataMap key for the selected station's human-readable name. */
     const val KEY_STATION_NAME = "station_name"
 
+    /** DataMap key for the selected display [UnitSystem] (`"imperial"` or `"metric"`). */
+    const val KEY_UNIT_SYSTEM = "unit_system"
+
     /** DataMap key for the sync timestamp (ensures DataClient always emits an update event). */
     const val KEY_UPDATED_AT = "updated_at"
 

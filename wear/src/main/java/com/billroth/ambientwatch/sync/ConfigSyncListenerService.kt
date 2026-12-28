@@ -13,6 +13,7 @@ import android.content.ComponentName
 import androidx.wear.tiles.TileService
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
 import com.billroth.ambientwatch.common.DataLayerConstants
+import com.billroth.ambientwatch.common.UnitSystem
 import com.billroth.ambientwatch.complication.AmbientComplicationService
 import com.billroth.ambientwatch.tile.AmbientWeatherTileService
 import com.google.android.gms.wearable.DataEvent
@@ -50,12 +51,16 @@ class ConfigSyncListenerService : WearableListenerService() {
                 val apiKey = dataMap.getString(DataLayerConstants.KEY_API_KEY).orEmpty()
                 val stationMac = dataMap.getString(DataLayerConstants.KEY_STATION_MAC).orEmpty()
                 val stationName = dataMap.getString(DataLayerConstants.KEY_STATION_NAME).orEmpty()
+                val unitSystem = UnitSystem.fromStorageKey(
+                    dataMap.getString(DataLayerConstants.KEY_UNIT_SYSTEM)
+                )
 
                 serviceScope.launch {
                     store.saveConfig(
                         apiKey = apiKey,
                         stationMac = stationMac,
-                        stationName = stationName
+                        stationName = stationName,
+                        unitSystem = unitSystem
                     )
                     requestSurfaceUpdates()
                 }

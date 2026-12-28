@@ -22,8 +22,11 @@ import androidx.wear.watchface.complications.datasource.SuspendingComplicationDa
 import com.billroth.ambientwatch.BuildConfig
 import com.billroth.ambientwatch.MainActivity
 import com.billroth.ambientwatch.data.AmbientWeatherRepository
+import com.billroth.ambientwatch.data.NetworkConnectivity
+import com.billroth.ambientwatch.data.WeatherErrorKind
 import com.billroth.ambientwatch.data.WeatherFetchResult
 import com.billroth.ambientwatch.data.WeatherSnapshot
+import com.billroth.ambientwatch.sync.CachedWeatherSnapshot
 import com.billroth.ambientwatch.sync.DataStoreWeatherSnapshotCache
 import com.billroth.ambientwatch.sync.StationConfigStore
 import com.billroth.ambientwatch.sync.WearDataLayerSync
@@ -91,18 +94,32 @@ class AmbientComplicationService : SuspendingComplicationDataSourceService() {
         } else {
             val cached = cache.read()
             if (cached != null && cached.isFreshFor(config.stationMac)) {
-                ComplicationFormatters.fromSnapshot(cached.snapshot)
+                ComplicationFormatters.fromSnapshot(cached.snapshot, unitSystem = config.unitSystem)
             } else {
-                val repo = AmbientWeatherRepository(applicationKey = BuildConfig.AMBIENT_APP_KEY)
+                val repo = AmbientWeatherRepository(
+                    applicationKey = BuildConfig.AMBIENT_APP_KEY,
+                    isNetworkAvailable = { NetworkConnectivity.isConnected(applicationContext) }
+                )
                 when (val result = repo.fetchCurrentWeather(config.apiKey, config.stationMac)) {
                     WeatherFetchResult.MissingCredentials -> ComplicationFormatters.setupRequired()
                     is WeatherFetchResult.Success -> {
                         cache.save(result.snapshot)
-                        ComplicationFormatters.fromSnapshot(result.snapshot)
+                        ComplicationFormatters.fromSnapshot(result.snapshot, unitSystem = config.unitSystem)
                     }
                     is WeatherFetchResult.Error -> {
-                        cached?.let { ComplicationFormatters.fromSnapshot(it.snapshot) }
-                            ?: ComplicationFormatters.unavailable()
+                        if (result.kind == WeatherErrorKind.AUTH) {
+                            ComplicationFormatters.authError()
+                        } else {
+                            val usableFallback = cached?.takeIf {
+                                it.isUsableFallbackFor(
+                                    requestedMac = config.stationMac,
+                                    maxStaleMs = CachedWeatherSnapshot.COMPLICATION_MAX_STALE_MS
+                                )
+                            }
+                            usableFallback?.let {
+                                ComplicationFormatters.fromStaleSnapshot(it.snapshot, unitSystem = config.unitSystem)
+                            } ?: ComplicationFormatters.unavailable()
+                        }
                     }
                 }
             }
@@ -152,8 +169,8 @@ class AmbientComplicationService : SuspendingComplicationDataSourceService() {
             ComplicationType.RANGED_VALUE -> {
                 RangedValueComplicationData.Builder(
                     value = data.rangedValue,
-                    min = ComplicationFormatters.MIN_TEMP_F,
-                    max = ComplicationFormatters.MAX_TEMP_F,
+                    min = data.rangedMin,
+                    max = data.rangedMax,
                     contentDescription = description
                 ).setText(PlainComplicationText.Builder(data.shortText).build())
                     .apply {

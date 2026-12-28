@@ -53,6 +53,7 @@ class MainActivity : ComponentActivity() {
                     onApiKeyChanged = viewModel::onApiKeyChanged,
                     onVerifyClicked = { viewModel.verifyApiKeyAndLoadStations(autoSync = true) },
                     onStationSelected = viewModel::onStationSelected,
+                    onUnitSystemSelected = viewModel::onUnitSystemSelected,
                     onSyncClicked = viewModel::syncToWatch,
                     onInstallWatchClicked = viewModel::installOnWatch,
                     onRefreshWatchStatus = viewModel::refreshWatchStatus

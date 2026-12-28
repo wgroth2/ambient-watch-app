@@ -64,6 +64,7 @@ import androidx.wear.compose.material.Vignette
 import androidx.wear.compose.material.VignettePosition
 import androidx.wear.compose.material.scrollAway
 import com.billroth.ambientwatch.BuildConfig
+import com.billroth.ambientwatch.common.UnitSystem
 import com.billroth.ambientwatch.data.WeatherSnapshot
 import com.billroth.ambientwatch.data.formatRelativeTime
 import com.billroth.ambientwatch.ui.theme.AmbientColors
@@ -139,11 +140,14 @@ fun WeatherScreen(
                 )
                 is WeatherUiState.Error -> ErrorView(
                     message = uiState.message,
+                    isAuthError = uiState.isAuthError,
                     listState = errorListState,
-                    onRetry = onRefresh
+                    onRetry = onRefresh,
+                    onOpenPhoneSetup = onOpenPhoneSetup
                 )
                 is WeatherUiState.Content -> WeatherDashboard(
                     snapshot = uiState.snapshot,
+                    unitSystem = uiState.unitSystem,
                     isRefreshing = uiState.isRefreshing,
                     bannerError = uiState.bannerError,
                     listState = dashboardListState,
@@ -291,21 +295,26 @@ private fun SetupRequiredView(
 }
 
 /**
- * Scrollable full-screen error state displayed when the initial API call fails.
+ * Scrollable full-screen error state displayed when the initial API call fails or API
+ * authentication is rejected.
  *
- * Uses [ScalingLazyColumn] with rotary scrolling so long error messages and the Retry chip
+ * Uses [ScalingLazyColumn] with rotary scrolling so long error messages and action chips
  * never clip on compact round watches or under large accessibility font scales.
  *
  * @param message Human-readable error message.
+ * @param isAuthError `true` when the API key was rejected (`HTTP 401/403`), showing a phone setup chip.
  * @param listState Scroll state shared with the scaffold's [PositionIndicator] and [TimeText].
  * @param onRetry Callback invoked when the user taps Retry.
+ * @param onOpenPhoneSetup Callback invoked when the user taps Open Phone App on auth errors.
  */
 @OptIn(ExperimentalWearFoundationApi::class)
 @Composable
 private fun ErrorView(
     message: String,
+    isAuthError: Boolean = false,
     listState: androidx.wear.compose.foundation.lazy.ScalingLazyListState,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
+    onOpenPhoneSetup: () -> Unit = {}
 ) {
     val isSmallRound = LocalConfiguration.current.screenWidthDp < 210
     val focusRequester = rememberActiveFocusRequester()
@@ -330,8 +339,8 @@ private fun ErrorView(
     ) {
         item {
             Text(
-                text = "Connection Error",
-                color = AmbientColors.ErrorAccent,
+                text = if (isAuthError) "API Key Error" else "Connection Error",
+                color = if (isAuthError) AmbientColors.WarmAccent else AmbientColors.ErrorAccent,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
@@ -347,6 +356,30 @@ private fun ErrorView(
                 lineHeight = 14.sp,
                 modifier = Modifier.fillMaxWidth()
             )
+        }
+        if (isAuthError) {
+            item {
+                Chip(
+                    onClick = onOpenPhoneSetup,
+                    modifier = Modifier.fillMaxWidth(0.92f),
+                    label = {
+                        Text(
+                            text = "Open Phone App",
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Rounded.PhoneAndroid,
+                            contentDescription = "Open Phone App",
+                            modifier = Modifier.size(16.dp)
+                        )
+                    },
+                    colors = ChipDefaults.primaryChipColors()
+                )
+            }
         }
         item {
             Chip(
@@ -367,7 +400,7 @@ private fun ErrorView(
                         modifier = Modifier.size(16.dp)
                     )
                 },
-                colors = ChipDefaults.primaryChipColors()
+                colors = if (isAuthError) ChipDefaults.secondaryChipColors() else ChipDefaults.primaryChipColors()
             )
         }
     }
@@ -389,6 +422,7 @@ private fun ErrorView(
 @Composable
 private fun WeatherDashboard(
     snapshot: WeatherSnapshot,
+    unitSystem: UnitSystem,
     isRefreshing: Boolean,
     bannerError: String?,
     listState: androidx.wear.compose.foundation.lazy.ScalingLazyListState,
@@ -418,6 +452,7 @@ private fun WeatherDashboard(
         item {
             HeroHeader(
                 snapshot = snapshot,
+                unitSystem = unitSystem,
                 isRefreshing = isRefreshing,
                 isSmallRound = isSmallRound
             )
@@ -437,87 +472,22 @@ private fun WeatherDashboard(
             }
         }
 
-        item {
-            MetricCard(
-                title = "Wind",
-                icon = Icons.Rounded.Air,
-                accentColor = AmbientColors.SecondaryAccent,
-                rows = listOf(
-                    "Speed" to WeatherFormatters.formatMph(snapshot.windSpeedMph),
-                    "Gust" to WeatherFormatters.formatMph(snapshot.windGustMph),
-                    "Direction" to WeatherFormatters.formatWindDirection(snapshot.windCompass, snapshot.windDirDegrees),
-                    "Max Today" to WeatherFormatters.formatMph(snapshot.maxDailyGustMph)
-                )
-            )
-        }
-
-        item {
-            MetricCard(
-                title = "Rain",
-                icon = Icons.Rounded.WaterDrop,
-                accentColor = AmbientColors.CoolAccent,
-                rows = listOf(
-                    "Daily" to WeatherFormatters.formatInches(snapshot.dailyRainIn),
-                    "Hourly" to WeatherFormatters.formatInchesPerHour(snapshot.hourlyRainIn),
-                    "Event" to WeatherFormatters.formatInches(snapshot.eventRainIn),
-                    "Monthly" to WeatherFormatters.formatInches(snapshot.monthlyRainIn)
-                )
-            )
-        }
-
-        item {
-            MetricCard(
-                title = "Solar & UV",
-                icon = Icons.Rounded.WbSunny,
-                accentColor = AmbientColors.WarmAccent,
-                rows = listOf(
-                    "UV Index" to WeatherFormatters.formatUv(snapshot.uvIndex, snapshot.uvCategory),
-                    "Solar" to WeatherFormatters.formatSolar(snapshot.solarRadiationWm2)
-                )
-            )
-        }
-
-        item {
-            MetricCard(
-                title = "Atmosphere",
-                icon = Icons.Rounded.Compress,
-                accentColor = AmbientColors.MildAccent,
-                rows = listOf(
-                    "Pressure" to WeatherFormatters.formatPressure(snapshot.pressureRelInHg),
-                    "Dew Point" to WeatherFormatters.formatTemp(snapshot.dewPointF)
-                )
-            )
-        }
-
-        if (snapshot.soilHumidityPct != null) {
-            item {
-                val batteryText = when (snapshot.soilBatteryOk) {
-                    true -> "OK"
-                    false -> "Low"
-                    null -> "—"
+        val sections = WeatherFormatters.buildDashboardSections(snapshot, unitSystem)
+        sections.forEach { section ->
+            item(key = section.type.name) {
+                val (icon, accentColor) = when (section.type) {
+                    DashboardSectionType.WIND -> Icons.Rounded.Air to AmbientColors.SecondaryAccent
+                    DashboardSectionType.RAIN -> Icons.Rounded.WaterDrop to AmbientColors.CoolAccent
+                    DashboardSectionType.SOLAR_UV -> Icons.Rounded.WbSunny to AmbientColors.WarmAccent
+                    DashboardSectionType.ATMOSPHERE -> Icons.Rounded.Compress to AmbientColors.MildAccent
+                    DashboardSectionType.SOIL_MOISTURE -> Icons.Rounded.Eco to AmbientColors.SoilAccent
+                    DashboardSectionType.INDOOR -> Icons.Rounded.Home to AmbientColors.PrimaryAccent
                 }
                 MetricCard(
-                    title = "Soil Moisture",
-                    icon = Icons.Rounded.Eco,
-                    accentColor = AmbientColors.SoilAccent,
-                    rows = listOf(
-                        "Moisture" to "${snapshot.soilHumidityPct}%",
-                        "Battery" to batteryText
-                    )
-                )
-            }
-        }
-
-        if (snapshot.indoorTempF != null || snapshot.indoorHumidityPct != null) {
-            item {
-                MetricCard(
-                    title = "Indoor",
-                    icon = Icons.Rounded.Home,
-                    accentColor = AmbientColors.PrimaryAccent,
-                    rows = listOf(
-                        "Temp" to WeatherFormatters.formatTemp(snapshot.indoorTempF),
-                        "Humidity" to WeatherFormatters.formatPercent(snapshot.indoorHumidityPct)
-                    )
+                    title = section.title,
+                    icon = icon,
+                    accentColor = accentColor,
+                    rows = section.rows
                 )
             }
         }
@@ -589,6 +559,7 @@ private fun WeatherDashboard(
 @Composable
 private fun HeroHeader(
     snapshot: WeatherSnapshot,
+    unitSystem: UnitSystem = UnitSystem.IMPERIAL,
     isRefreshing: Boolean,
     isSmallRound: Boolean = false
 ) {
@@ -613,7 +584,7 @@ private fun HeroHeader(
         Spacer(modifier = Modifier.height(2.dp))
 
         Text(
-            text = WeatherFormatters.formatTemp(snapshot.tempF),
+            text = WeatherFormatters.formatTemp(snapshot.tempF, unitSystem),
             color = tempColor,
             fontSize = if (isSmallRound) 36.sp else 42.sp,
             fontWeight = FontWeight.Bold,
@@ -621,26 +592,15 @@ private fun HeroHeader(
             textAlign = TextAlign.Center
         )
 
-        Spacer(modifier = Modifier.height(2.dp))
-
-        Row(
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        WeatherFormatters.formatHeroSubtitle(snapshot, unitSystem)?.let { subtitle ->
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = "Feels ${WeatherFormatters.formatTempRounded(snapshot.feelsLikeF)}",
+                text = subtitle,
                 color = AmbientColors.TextPrimary,
-                fontSize = 12.sp
-            )
-            Text(
-                text = "  •  ",
-                color = AmbientColors.TextSecondary,
-                fontSize = 12.sp
-            )
-            Text(
-                text = "RH ${WeatherFormatters.formatPercent(snapshot.humidityPct)}",
-                color = AmbientColors.TextPrimary,
-                fontSize = 12.sp
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
             )
         }
 

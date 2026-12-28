@@ -12,7 +12,9 @@ package com.billroth.ambientwatch.mobile.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.billroth.ambientwatch.common.UnitSystem
 import com.billroth.ambientwatch.data.AmbientWeatherRepository
+import com.billroth.ambientwatch.data.NetworkConnectivity
 import com.billroth.ambientwatch.data.StationListResult
 import com.billroth.ambientwatch.data.StationSummary
 import com.billroth.ambientwatch.data.toStationSummary
@@ -33,6 +35,7 @@ import kotlinx.coroutines.launch
  * @property stations Stations discovered for the verified API key.
  * @property selectedMac MAC address of the currently selected station.
  * @property selectedStationName Display name of the currently selected station.
+ * @property unitSystem Selected display unit system (`IMPERIAL` or `METRIC`).
  * @property isVerifying `true` while verifying the API key against `/v1/devices`.
  * @property isSyncing `true` while pushing configuration to the Wearable Data Layer.
  * @property watchStatus Live connection and installation status of paired Wear OS watches.
@@ -44,6 +47,7 @@ data class PhoneSetupUiState(
     val stations: List<StationSummary> = emptyList(),
     val selectedMac: String = "",
     val selectedStationName: String = "",
+    val unitSystem: UnitSystem = UnitSystem.IMPERIAL,
     val isVerifying: Boolean = false,
     val isSyncing: Boolean = false,
     val watchStatus: WatchConnectionStatus = WatchConnectionStatus(),
@@ -61,7 +65,10 @@ class PhoneSetupViewModel(application: Application) : AndroidViewModel(applicati
 
     private val configStore = PhoneConfigStore(application.applicationContext)
     private val syncManager = PhoneWatchSyncManager(application.applicationContext)
-    private val repository = AmbientWeatherRepository(applicationKey = BuildConfig.AMBIENT_APP_KEY)
+    private val repository = AmbientWeatherRepository(
+        applicationKey = BuildConfig.AMBIENT_APP_KEY,
+        isNetworkAvailable = { NetworkConnectivity.isConnected(application.applicationContext) }
+    )
 
     private val _uiState = MutableStateFlow(PhoneSetupUiState())
 
@@ -78,7 +85,8 @@ class PhoneSetupViewModel(application: Application) : AndroidViewModel(applicati
                 it.copy(
                     apiKey = saved.apiKey,
                     selectedMac = saved.stationMac,
-                    selectedStationName = saved.stationName
+                    selectedStationName = saved.stationName,
+                    unitSystem = saved.unitSystem
                 )
             }
             refreshWatchStatus()
@@ -110,6 +118,36 @@ class PhoneSetupViewModel(application: Application) : AndroidViewModel(applicati
                 errorMessage = null,
                 statusMessage = null
             )
+        }
+    }
+
+    /**
+     * Updates the preferred display [UnitSystem], saves it locally, and immediately syncs
+     * to the paired watch when an API key is already configured.
+     *
+     * @param unitSystem Newly selected [UnitSystem] (`IMPERIAL` or `METRIC`).
+     */
+    fun onUnitSystemSelected(unitSystem: UnitSystem) {
+        if (_uiState.value.unitSystem == unitSystem) return
+        _uiState.update {
+            it.copy(
+                unitSystem = unitSystem,
+                errorMessage = null,
+                statusMessage = null
+            )
+        }
+        val state = _uiState.value
+        if (state.apiKey.isNotBlank()) {
+            syncToWatch()
+        } else {
+            viewModelScope.launch {
+                configStore.save(
+                    apiKey = state.apiKey,
+                    stationMac = state.selectedMac,
+                    stationName = state.selectedStationName,
+                    unitSystem = unitSystem
+                )
+            }
         }
     }
 
@@ -201,11 +239,17 @@ class PhoneSetupViewModel(application: Application) : AndroidViewModel(applicati
 
         _uiState.update { it.copy(isSyncing = true, errorMessage = null) }
         viewModelScope.launch {
-            configStore.save(trimmedKey, state.selectedMac, state.selectedStationName)
+            configStore.save(
+                apiKey = trimmedKey,
+                stationMac = state.selectedMac,
+                stationName = state.selectedStationName,
+                unitSystem = state.unitSystem
+            )
             val syncResult = syncManager.syncConfigToWatch(
                 apiKey = trimmedKey,
                 stationMac = state.selectedMac,
-                stationName = state.selectedStationName
+                stationName = state.selectedStationName,
+                unitSystem = state.unitSystem
             )
             val watchStatus = syncManager.checkWatchStatus()
 

@@ -133,6 +133,27 @@ class TileFormattersTest {
     }
 
     /**
+     * Verifies stale offline fallback tiles keep showing the last reading while clearly labeling
+     * staleness and age in `secondarySummary`.
+     */
+    @Test
+    fun fromStaleSnapshot_showsExplicitOfflineStalenessCue() {
+        val observedAt = 1_800_000_000_000L
+        val now = observedAt + 2L * 3_600_000L
+        val snapshot = sampleSnapshot(tempF = 50.9, feelsLikeF = 50.9, humidityPct = 80, dailyRainIn = 0.72)
+
+        val offlineTile = TileFormatters.fromStaleSnapshot(
+            snapshot = snapshot,
+            nowMillis = now,
+            statusLabel = "Offline"
+        )
+        assertEquals("50.9°F", offlineTile.heroText)
+        assertEquals("Feels 51° • RH 80%", offlineTile.primarySummary)
+        assertEquals("Offline • 2h ago", offlineTile.secondarySummary)
+        assertEquals("Details", offlineTile.chipLabel)
+    }
+
+    /**
      * Helper building a [WeatherSnapshot] with customizable primary fields for tile tests.
      */
     private fun sampleSnapshot(

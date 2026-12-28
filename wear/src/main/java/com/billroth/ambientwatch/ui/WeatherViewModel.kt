@@ -15,7 +15,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.billroth.ambientwatch.BuildConfig
+import com.billroth.ambientwatch.common.UnitSystem
 import com.billroth.ambientwatch.data.AmbientWeatherRepository
+import com.billroth.ambientwatch.data.NetworkConnectivity
+import com.billroth.ambientwatch.data.WeatherErrorKind
 import com.billroth.ambientwatch.data.WeatherFetchResult
 import com.billroth.ambientwatch.data.WeatherSnapshot
 import com.billroth.ambientwatch.sync.DataStoreWeatherSnapshotCache
@@ -55,21 +58,28 @@ sealed interface WeatherUiState {
      * Weather data is available for display.
      *
      * @property snapshot Latest normalized weather snapshot.
+     * @property unitSystem Display [UnitSystem] (`IMPERIAL` or `METRIC`) synced from the phone companion.
      * @property isRefreshing `true` while a manual or resume-triggered refresh is in flight.
      * @property bannerError Optional transient error shown if a refresh failed while showing cached data.
      */
     data class Content(
         val snapshot: WeatherSnapshot,
+        val unitSystem: UnitSystem = UnitSystem.IMPERIAL,
         val isRefreshing: Boolean = false,
         val bannerError: String? = null
     ) : WeatherUiState
 
     /**
-     * Initial fetch failed and no cached weather data is available.
+     * Initial fetch failed and no usable cached weather data is available (or API authentication failed).
      *
      * @property message Concise error explanation to show on the watch.
+     * @property isAuthError `true` when Ambient Weather rejected the API key (`HTTP 401/403`),
+     *           prompting the user to update their key in the phone companion app.
      */
-    data class Error(val message: String) : WeatherUiState
+    data class Error(
+        val message: String,
+        val isAuthError: Boolean = false
+    ) : WeatherUiState
 }
 
 /**
@@ -99,6 +109,8 @@ class WeatherViewModel(
 
     private var activeConfig: WatchStationConfig = WatchStationConfig()
     private var lastFetchCompletedAtMillis: Long = 0L
+    private var lastFailureAtMillis: Long = 0L
+    private var lastFailureBackoffMs: Long = 0L
     private var isFetchInFlight: Boolean = false
 
     // Ordering matters: _uiState and state trackers must stay declared above init before coroutines launch.
@@ -110,13 +122,21 @@ class WeatherViewModel(
             configFlow
                 .distinctUntilChanged()
                 .collect { config ->
-                    val configChanged = config != activeConfig
+                    val previous = activeConfig
+                    val credentialsOrStationChanged =
+                        config.apiKey != previous.apiKey || config.stationMac != previous.stationMac
+                    val unitChanged = config.unitSystem != previous.unitSystem
                     activeConfig = config
                     if (config.apiKey.isBlank()) {
                         val phoneStatus = checkPhoneStatus()
                         _uiState.value = WeatherUiState.SetupRequired(phoneStatus = phoneStatus)
-                    } else if (configChanged || _uiState.value !is WeatherUiState.Content) {
+                    } else if (credentialsOrStationChanged || _uiState.value !is WeatherUiState.Content) {
                         fetchWithConfig(config, force = false)
+                    } else if (unitChanged) {
+                        val current = _uiState.value as? WeatherUiState.Content
+                        if (current != null) {
+                            _uiState.value = current.copy(unitSystem = config.unitSystem)
+                        }
                     }
                 }
         }
@@ -169,24 +189,39 @@ class WeatherViewModel(
         if (!force && lastFetchCompletedAtMillis > 0L && (now - lastFetchCompletedAtMillis) < AUTO_REFRESH_COOLDOWN_MS) {
             return
         }
+        if (!force && lastFailureAtMillis > 0L && (now - lastFailureAtMillis) < lastFailureBackoffMs) {
+            return
+        }
 
         val cached = snapshotCache.read()
         if (!force && cached != null && cached.isFreshFor(config.stationMac, nowMillis = now)) {
             lastFetchCompletedAtMillis = cached.cachedAtMillis
             _uiState.value = WeatherUiState.Content(
                 snapshot = cached.snapshot,
+                unitSystem = config.unitSystem,
                 isRefreshing = false,
                 bannerError = null
             )
             return
         }
 
-        val previousContent = _uiState.value as? WeatherUiState.Content
+        val previousContent = (_uiState.value as? WeatherUiState.Content)
+            ?.takeIf {
+                config.stationMac.isBlank() ||
+                    it.snapshot.macAddress.equals(config.stationMac.trim(), ignoreCase = true)
+            }
+        val usableCached = cached?.takeIf { it.isUsableFallbackFor(config.stationMac, nowMillis = now) }
+
         if (previousContent != null) {
-            _uiState.value = previousContent.copy(isRefreshing = true, bannerError = null)
-        } else if (cached != null) {
+            _uiState.value = previousContent.copy(
+                unitSystem = config.unitSystem,
+                isRefreshing = true,
+                bannerError = null
+            )
+        } else if (usableCached != null) {
             _uiState.value = WeatherUiState.Content(
-                snapshot = cached.snapshot,
+                snapshot = usableCached.snapshot,
+                unitSystem = config.unitSystem,
                 isRefreshing = true,
                 bannerError = null
             )
@@ -204,23 +239,48 @@ class WeatherViewModel(
                 is WeatherFetchResult.Success -> {
                     val completedAt = clockMillis()
                     lastFetchCompletedAtMillis = completedAt
+                    lastFailureAtMillis = 0L
+                    lastFailureBackoffMs = 0L
                     snapshotCache.save(result.snapshot, completedAt)
                     _uiState.value = WeatherUiState.Content(
                         snapshot = result.snapshot,
+                        unitSystem = config.unitSystem,
                         isRefreshing = false,
                         bannerError = null
                     )
                 }
                 is WeatherFetchResult.Error -> {
-                    val fallbackSnapshot = previousContent?.snapshot ?: cached?.snapshot
-                    if (fallbackSnapshot != null) {
-                        _uiState.value = WeatherUiState.Content(
-                            snapshot = fallbackSnapshot,
-                            isRefreshing = false,
-                            bannerError = result.message
+                    lastFailureAtMillis = clockMillis()
+                    lastFailureBackoffMs = when (result.kind) {
+                        WeatherErrorKind.RATE_LIMITED -> RATE_LIMIT_BACKOFF_MS
+                        else -> FAILURE_BACKOFF_MS
+                    }
+
+                    if (result.kind == WeatherErrorKind.AUTH) {
+                        _uiState.value = WeatherUiState.Error(
+                            message = result.message,
+                            isAuthError = true
                         )
                     } else {
-                        _uiState.value = WeatherUiState.Error(result.message)
+                        val fallbackSnapshot = previousContent?.snapshot ?: usableCached?.snapshot
+                        if (fallbackSnapshot != null) {
+                            val banner = if (result.kind == WeatherErrorKind.OFFLINE) {
+                                "Offline • showing last reading"
+                            } else {
+                                result.message
+                            }
+                            _uiState.value = WeatherUiState.Content(
+                                snapshot = fallbackSnapshot,
+                                unitSystem = config.unitSystem,
+                                isRefreshing = false,
+                                bannerError = banner
+                            )
+                        } else {
+                            _uiState.value = WeatherUiState.Error(
+                                message = result.message,
+                                isAuthError = false
+                            )
+                        }
                     }
                 }
             }
@@ -231,6 +291,8 @@ class WeatherViewModel(
 
     companion object {
         const val AUTO_REFRESH_COOLDOWN_MS = 60_000L
+        const val FAILURE_BACKOFF_MS = 30_000L
+        const val RATE_LIMIT_BACKOFF_MS = 60_000L
 
         /**
          * Creates a [ViewModelProvider.Factory] wiring production Android dependencies into [WeatherViewModel].
@@ -245,7 +307,10 @@ class WeatherViewModel(
                     val appContext = application.applicationContext
                     val configStore = StationConfigStore(appContext)
                     val snapshotCache = DataStoreWeatherSnapshotCache(appContext)
-                    val repository = AmbientWeatherRepository(applicationKey = BuildConfig.AMBIENT_APP_KEY)
+                    val repository = AmbientWeatherRepository(
+                        applicationKey = BuildConfig.AMBIENT_APP_KEY,
+                        isNetworkAvailable = { NetworkConnectivity.isConnected(appContext) }
+                    )
                     return WeatherViewModel(
                         configFlow = configStore.configFlow,
                         readConfig = { configStore.readCurrent() },

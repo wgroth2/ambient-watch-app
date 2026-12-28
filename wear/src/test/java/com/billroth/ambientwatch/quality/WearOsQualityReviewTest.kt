@@ -232,6 +232,7 @@ class WearOsQualityReviewTest {
             ComplicationFormatters.fromSnapshot(sampleSnapshot(tempF = 128.6, humidityPct = 12)),
             ComplicationFormatters.fromSnapshot(sampleSnapshot(tempF = null, humidityPct = null)),
             ComplicationFormatters.setupRequired(),
+            ComplicationFormatters.authError(),
             ComplicationFormatters.unavailable()
         )
 

@@ -10,6 +10,7 @@
 package com.billroth.ambientwatch.tile
 
 import com.billroth.ambientwatch.common.AppBranding
+import com.billroth.ambientwatch.common.UnitSystem
 import com.billroth.ambientwatch.data.WeatherFetchResult
 import com.billroth.ambientwatch.data.WeatherSnapshot
 import com.billroth.ambientwatch.data.formatRelativeTime
@@ -56,13 +57,14 @@ object TileFormatters {
     fun fromFetchResult(
         result: WeatherFetchResult,
         nowMillis: Long = System.currentTimeMillis(),
-        appName: String = AppBranding.SHORT_NAME
+        appName: String = AppBranding.SHORT_NAME,
+        unitSystem: UnitSystem = UnitSystem.IMPERIAL
     ): TileDisplayModel = when (result) {
         WeatherFetchResult.MissingCredentials -> setupRequired(appName)
-        is WeatherFetchResult.Success -> fromSnapshot(result.snapshot, nowMillis)
+        is WeatherFetchResult.Success -> fromSnapshot(result.snapshot, nowMillis, unitSystem)
         is WeatherFetchResult.Error -> TileDisplayModel(
             headerLabel = appName,
-            heroText = "--°F",
+            heroText = if (unitSystem == UnitSystem.METRIC) "--°C" else "--°F",
             heroColorArgb = COLOR_ERROR,
             primarySummary = "Unable to refresh",
             secondarySummary = result.message,
@@ -75,14 +77,24 @@ object TileFormatters {
      *
      * @param snapshot Latest station observation.
      * @param nowMillis Current epoch timestamp in milliseconds for relative time formatting.
+     * @param unitSystem Display [UnitSystem] (`IMPERIAL` or `METRIC`).
      * @return Populated [TileDisplayModel].
      */
     fun fromSnapshot(
         snapshot: WeatherSnapshot,
-        nowMillis: Long = System.currentTimeMillis()
+        nowMillis: Long = System.currentTimeMillis(),
+        unitSystem: UnitSystem = UnitSystem.IMPERIAL
     ): TileDisplayModel {
-        val tempText = snapshot.tempF?.let { String.format(Locale.US, "%.1f°F", it) } ?: "--°F"
-        val feelsText = snapshot.feelsLikeF?.let { String.format(Locale.US, "Feels %.0f°", it) }
+        val tempText = snapshot.tempF?.let {
+            when (unitSystem) {
+                UnitSystem.IMPERIAL -> String.format(Locale.US, "%.1f°F", it)
+                UnitSystem.METRIC -> String.format(Locale.US, "%.1f°C", UnitSystem.fahrenheitToCelsius(it))
+            }
+        } ?: if (unitSystem == UnitSystem.METRIC) "--°C" else "--°F"
+        val feelsText = snapshot.feelsLikeF?.let {
+            val value = if (unitSystem == UnitSystem.METRIC) UnitSystem.fahrenheitToCelsius(it) else it
+            String.format(Locale.US, "Feels %.0f°", value)
+        }
         val humidityText = snapshot.humidityPct?.let { "RH $it%" }
         val primarySummary = listOfNotNull(feelsText, humidityText)
             .joinToString(" • ")
@@ -90,10 +102,16 @@ object TileFormatters {
 
         val windPart = snapshot.windSpeedMph?.let { speed ->
             val dir = snapshot.windCompass?.let { "$it " } ?: ""
-            String.format(Locale.US, "%s%.0f mph", dir, speed)
+            when (unitSystem) {
+                UnitSystem.IMPERIAL -> String.format(Locale.US, "%s%.0f mph", dir, speed)
+                UnitSystem.METRIC -> String.format(Locale.US, "%s%.0f km/h", dir, UnitSystem.mphToKmh(speed))
+            }
         }
         val rainPart = snapshot.dailyRainIn?.takeIf { it > 0.0 }?.let {
-            String.format(Locale.US, "%.2f\" rain", it)
+            when (unitSystem) {
+                UnitSystem.IMPERIAL -> String.format(Locale.US, "%.2f\" rain", it)
+                UnitSystem.METRIC -> String.format(Locale.US, "%.1f mm rain", UnitSystem.inchesToMillimeters(it))
+            }
         }
         val secondarySummary = listOfNotNull(windPart, rainPart)
             .joinToString(" • ")
@@ -107,6 +125,28 @@ object TileFormatters {
             secondarySummary = secondarySummary,
             chipLabel = "Details"
         )
+    }
+
+    /**
+     * Maps a stale cached [WeatherSnapshot] into a [TileDisplayModel] with an explicit staleness
+     * cue in [TileDisplayModel.secondarySummary] (e.g., `"Offline • 2h ago"`) so an outage fallback
+     * is never mistaken for a live reading.
+     *
+     * @param snapshot Last cached observation for the active station.
+     * @param nowMillis Current epoch timestamp in milliseconds for relative age calculation.
+     * @param unitSystem Display [UnitSystem] (`IMPERIAL` or `METRIC`).
+     * @param statusLabel Short status prefix (`"Offline"` or `"Cached"`).
+     * @return Populated [TileDisplayModel] with explicit staleness indicator.
+     */
+    fun fromStaleSnapshot(
+        snapshot: WeatherSnapshot,
+        nowMillis: Long = System.currentTimeMillis(),
+        unitSystem: UnitSystem = UnitSystem.IMPERIAL,
+        statusLabel: String = "Offline"
+    ): TileDisplayModel {
+        val base = fromSnapshot(snapshot, nowMillis, unitSystem)
+        val ageLabel = formatRelativeTime(snapshot.observedAtMillis, nowMillis)
+        return base.copy(secondarySummary = "$statusLabel • $ageLabel")
     }
 
     /**

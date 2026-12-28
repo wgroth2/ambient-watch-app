@@ -16,6 +16,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.billroth.ambientwatch.BuildConfig
+import com.billroth.ambientwatch.common.UnitSystem
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -31,11 +32,13 @@ private val Context.stationConfigDataStore: DataStore<Preferences> by preference
  * @property apiKey End user's personal Ambient Weather API key (synced from phone or dev fallback).
  * @property stationMac Target station MAC address (blank means first station on account).
  * @property stationName Optional display name synced from the phone companion.
+ * @property unitSystem Display [UnitSystem] (`IMPERIAL` or `METRIC`) synced from the phone companion.
  */
 data class WatchStationConfig(
     val apiKey: String = "",
     val stationMac: String = "",
-    val stationName: String = ""
+    val stationName: String = "",
+    val unitSystem: UnitSystem = UnitSystem.IMPERIAL
 )
 
 /**
@@ -55,18 +58,21 @@ class StationConfigStore(private val context: Context) {
         val storedKey = prefs[KEY_API_KEY].orEmpty().trim()
         val storedMac = prefs[KEY_STATION_MAC].orEmpty().trim()
         val storedName = prefs[KEY_STATION_NAME].orEmpty().trim()
+        val unitSystem = UnitSystem.fromStorageKey(prefs[KEY_UNIT_SYSTEM])
 
         if (storedKey.isNotEmpty()) {
             WatchStationConfig(
                 apiKey = storedKey,
                 stationMac = storedMac,
-                stationName = storedName
+                stationName = storedName,
+                unitSystem = unitSystem
             )
         } else {
             WatchStationConfig(
                 apiKey = BuildConfig.AMBIENT_API_KEY.trim(),
                 stationMac = BuildConfig.AMBIENT_MAC_ADDRESS.trim(),
-                stationName = ""
+                stationName = "",
+                unitSystem = unitSystem
             )
         }
     }
@@ -84,12 +90,19 @@ class StationConfigStore(private val context: Context) {
      * @param apiKey User's personal Ambient Weather API key.
      * @param stationMac Selected station MAC address.
      * @param stationName Human-readable station name.
+     * @param unitSystem Display [UnitSystem] (`IMPERIAL` or `METRIC`).
      */
-    suspend fun saveConfig(apiKey: String, stationMac: String, stationName: String) {
+    suspend fun saveConfig(
+        apiKey: String,
+        stationMac: String,
+        stationName: String,
+        unitSystem: UnitSystem = UnitSystem.IMPERIAL
+    ) {
         context.stationConfigDataStore.edit { prefs ->
             prefs[KEY_API_KEY] = apiKey.trim()
             prefs[KEY_STATION_MAC] = stationMac.trim()
             prefs[KEY_STATION_NAME] = stationName.trim()
+            prefs[KEY_UNIT_SYSTEM] = unitSystem.storageKey
         }
     }
 
@@ -97,5 +110,6 @@ class StationConfigStore(private val context: Context) {
         private val KEY_API_KEY = stringPreferencesKey("api_key")
         private val KEY_STATION_MAC = stringPreferencesKey("station_mac")
         private val KEY_STATION_NAME = stringPreferencesKey("station_name")
+        private val KEY_UNIT_SYSTEM = stringPreferencesKey("unit_system")
     }
 }

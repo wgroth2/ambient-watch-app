@@ -94,8 +94,8 @@ android {
         // Distinct versionCode series (10000+) for the Phone form factor on Google Play.
         versionCode = (findProperty("mobileVersionCode") as String?)?.toIntOrNull()
             ?: (findProperty("versionCode") as String?)?.toIntOrNull()?.let { 10000 + it }
-            ?: 10003
-        versionName = (findProperty("versionName") as String?)?.takeIf { it.isNotBlank() } ?: "1.2.0"
+            ?: 10004
+        versionName = (findProperty("versionName") as String?)?.takeIf { it.isNotBlank() } ?: "1.2.1"
 
         resValue("string", "app_name", appDisplayName)
 

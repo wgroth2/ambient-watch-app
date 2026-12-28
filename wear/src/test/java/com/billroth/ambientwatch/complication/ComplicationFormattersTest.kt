@@ -84,6 +84,18 @@ class ComplicationFormattersTest {
         assertEquals("MyStation Watch", unavailable.longTitle)
         assertTrue(unavailable.contentDescription.contains("MyStation Watch"))
         assertTrue(unavailable.longText.contains("refresh", ignoreCase = true))
+
+        val authErr = ComplicationFormatters.authError(appName = "MyStation Watch")
+        assertEquals("Key?", authErr.shortText)
+        assertEquals("Check", authErr.shortTitle)
+        assertTrue(authErr.shortText.length <= 7)
+        assertTrue(authErr.shortTitle!!.length <= 7)
+        assertTrue(authErr.longText.contains("API key", ignoreCase = true))
+        assertTrue(authErr.contentDescription.contains("invalid", ignoreCase = true))
+
+        val stale = ComplicationFormatters.fromStaleSnapshot(sampleSnapshot(tempF = 65.0))
+        assertEquals("65°", stale.shortText)
+        assertTrue(stale.contentDescription.endsWith(", cached reading"))
     }
 
     /**

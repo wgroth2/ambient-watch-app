@@ -14,6 +14,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.wear.remote.interactions.RemoteActivityHelper
 import com.billroth.ambientwatch.common.DataLayerConstants
+import com.billroth.ambientwatch.common.UnitSystem
 import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
@@ -75,23 +76,26 @@ class PhoneWatchSyncManager(private val context: Context) {
     }
 
     /**
-     * Publishes the user's API key and selected station to the persistent Wearable Data Layer.
+     * Publishes the user's API key, selected station, and display unit system to the persistent Wearable Data Layer.
      *
      * @param apiKey End user's Ambient Weather API key.
      * @param stationMac Selected station MAC address.
      * @param stationName Selected station display name.
+     * @param unitSystem Selected display [UnitSystem] (`IMPERIAL` or `METRIC`).
      * @return `Result.success(Unit)` on completion or `Result.failure` if Play Services failed.
      */
     suspend fun syncConfigToWatch(
         apiKey: String,
         stationMac: String,
-        stationName: String
+        stationName: String,
+        unitSystem: UnitSystem = UnitSystem.IMPERIAL
     ): Result<Unit> = withContext(Dispatchers.IO) {
         try {
             val request = PutDataMapRequest.create(DataLayerConstants.CONFIG_DATA_PATH).apply {
                 dataMap.putString(DataLayerConstants.KEY_API_KEY, apiKey.trim())
                 dataMap.putString(DataLayerConstants.KEY_STATION_MAC, stationMac.trim())
                 dataMap.putString(DataLayerConstants.KEY_STATION_NAME, stationName.trim())
+                dataMap.putString(DataLayerConstants.KEY_UNIT_SYSTEM, unitSystem.storageKey)
                 dataMap.putLong(DataLayerConstants.KEY_UPDATED_AT, System.currentTimeMillis())
             }.asPutDataRequest().setUrgent()
 

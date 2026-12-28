@@ -27,6 +27,8 @@ import androidx.wear.tiles.TileService
 import com.billroth.ambientwatch.BuildConfig
 import com.billroth.ambientwatch.MainActivity
 import com.billroth.ambientwatch.data.AmbientWeatherRepository
+import com.billroth.ambientwatch.data.NetworkConnectivity
+import com.billroth.ambientwatch.data.WeatherErrorKind
 import com.billroth.ambientwatch.data.WeatherFetchResult
 import com.billroth.ambientwatch.sync.DataStoreWeatherSnapshotCache
 import com.billroth.ambientwatch.sync.StationConfigStore
@@ -69,17 +71,33 @@ class AmbientWeatherTileService : TileService() {
         } else {
             val cached = cache.read()
             if (cached != null && cached.isFreshFor(config.stationMac)) {
-                TileFormatters.fromSnapshot(cached.snapshot)
+                TileFormatters.fromSnapshot(cached.snapshot, unitSystem = config.unitSystem)
             } else {
-                val repo = AmbientWeatherRepository(applicationKey = BuildConfig.AMBIENT_APP_KEY)
+                val repo = AmbientWeatherRepository(
+                    applicationKey = BuildConfig.AMBIENT_APP_KEY,
+                    isNetworkAvailable = { NetworkConnectivity.isConnected(applicationContext) }
+                )
                 when (val result = repo.fetchCurrentWeather(config.apiKey, config.stationMac)) {
                     is WeatherFetchResult.Success -> {
                         cache.save(result.snapshot)
-                        TileFormatters.fromSnapshot(result.snapshot)
+                        TileFormatters.fromSnapshot(result.snapshot, unitSystem = config.unitSystem)
                     }
                     is WeatherFetchResult.Error -> {
-                        cached?.let { TileFormatters.fromSnapshot(it.snapshot) }
-                            ?: TileFormatters.fromFetchResult(result)
+                        val usableFallback = if (result.kind != WeatherErrorKind.AUTH) {
+                            cached?.takeIf { it.isUsableFallbackFor(config.stationMac) }
+                        } else {
+                            null
+                        }
+                        if (usableFallback != null) {
+                            val label = if (result.kind == WeatherErrorKind.OFFLINE) "Offline" else "Cached"
+                            TileFormatters.fromStaleSnapshot(
+                                snapshot = usableFallback.snapshot,
+                                unitSystem = config.unitSystem,
+                                statusLabel = label
+                            )
+                        } else {
+                            TileFormatters.fromFetchResult(result, unitSystem = config.unitSystem)
+                        }
                     }
                     WeatherFetchResult.MissingCredentials -> TileFormatters.setupRequired()
                 }
